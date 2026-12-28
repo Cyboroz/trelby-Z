@@ -1132,11 +1132,17 @@ class ConfigGlobal:
         # vertical distance between rows, in pixels
         v.addInt("fontYdelta", 18, "FontYDelta", 4, 125)
 
+        # size of the main toolbar icons, in pixels
+        v.addInt("toolbarIconSize", 32, "ToolbarIconSize", 16, 48)
+
         # how many lines to scroll per mouse wheel event
         v.addInt("mouseWheelLines", 4, "MouseWheelLines", 1, 50)
 
         # interval in seconds between automatic pagination (0 = disabled)
         v.addInt("paginateInterval", 1, "PaginateInterval", 0, 10)
+
+        # port for the optional local MCP server
+        v.addInt("mcpPort", 8765, "MCPPort", 1, 65535)
 
         # whether to check script for errors before export / print
         v.addBool("checkOnExport", True, "CheckScriptForErrors")

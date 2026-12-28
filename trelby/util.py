@@ -465,9 +465,13 @@ def isFixedWidth(font):
 
 # get extent of 's' as (w, h)
 def getTextExtent(font, s):
-    permDc.SetFont(font)
+    return getTextExtentFromDC(permDc, font, s)
 
-    # if we simply return permDc.GetTextExtent(s) from here, on some
+
+def getTextExtentFromDC(dc, font, s):
+    dc.SetFont(font)
+
+    # if we simply return dc.GetTextExtent(s) from here, on some
     # versions of Windows we will incorrectly reject as non-fixed width
     # fonts (through isFixedWidth) some fonts that actually are fixed
     # width. it's especially bad because one of them is our default font,
@@ -494,8 +498,8 @@ def getTextExtent(font, s):
     # it's a bit slower but this is not called from anywhere that's
     # performance critical.
 
-    w1, h = permDc.GetTextExtent(s)
-    w2 = permDc.GetTextExtent(s + s)[0]
+    w1, h = dc.GetTextExtent(s)
+    w2 = dc.GetTextExtent(s + s)[0]
 
     return (w2 - w1, h)
 

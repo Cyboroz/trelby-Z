@@ -1970,6 +1970,20 @@ Generated with <a href="http://www.trelby.org">Trelby</a>.</p>
 
         return names
 
+    # return the unique character names in script order, preserving spelling.
+    def getCharacterList(self):
+        names = []
+        seen = set()
+
+        for ln in self.lines:
+            if (ln.lt == CHARACTER) and (ln.lb == LB_LAST):
+                key = util.lower(ln.text)
+                if key not in seen:
+                    seen.add(key)
+                    names.append(ln.text)
+
+        return names
+
     # get next word, starting at (line, col). line must be valid, but col
     # can point after the line's length, in which case the search starts
     # at (line + 1, 0). returns (word, line, col), where word is None if

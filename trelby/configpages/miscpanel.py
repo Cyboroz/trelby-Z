@@ -124,6 +124,22 @@ class MiscPanel(wx.Panel):
             "mouseWheelLines",
         )
 
+        self.addSpin(
+            "toolbarIconSize",
+            _("Toolbar icon size (pixels):"),
+            self,
+            vsizer,
+            "toolbarIconSize",
+        )
+
+        self.addSpin(
+            "mcpPort",
+            _("Local MCP server port:"),
+            self,
+            vsizer,
+            "mcpPort",
+        )
+
         self.cfg2gui()
 
         util.finishWindow(self, vsizer, center=False)
@@ -166,7 +182,9 @@ class MiscPanel(wx.Panel):
 
         self.cfg.paginateInterval = util.getSpinValue(self.paginateEntry)
         self.cfg.mouseWheelLines = util.getSpinValue(self.wheelScrollEntry)
+        self.cfg.toolbarIconSize = util.getSpinValue(self.toolbarIconSizeEntry)
         self.cfg.splashTime = util.getSpinValue(self.splashTimeEntry)
+        self.cfg.mcpPort = util.getSpinValue(self.mcpPortEntry)
 
     def OnBrowse(self, event):
         dlg = wx.DirDialog(
@@ -219,4 +237,6 @@ class MiscPanel(wx.Panel):
 
         self.paginateEntry.SetValue(self.cfg.paginateInterval)
         self.wheelScrollEntry.SetValue(self.cfg.mouseWheelLines)
+        self.toolbarIconSizeEntry.SetValue(self.cfg.toolbarIconSize)
         self.splashTimeEntry.SetValue(self.cfg.splashTime)
+        self.mcpPortEntry.SetValue(self.cfg.mcpPort)

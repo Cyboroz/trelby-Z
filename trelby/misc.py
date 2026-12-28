@@ -173,6 +173,7 @@ class MyStatus(wx.Window):
         self.elemType = ""
         self.tabNext = ""
         self.enterNext = ""
+        self.mcpUrl = ""
 
         self.elementFont = util.createPixelFont(
             TAB_BAR_HEIGHT // 2 + 6, wx.FONTFAMILY_DEFAULT, wx.NORMAL, wx.NORMAL
@@ -183,6 +184,7 @@ class MyStatus(wx.Window):
         )
 
         self.Bind(wx.EVT_PAINT, self.OnPaint)
+        self.Bind(wx.EVT_LEFT_DOWN, self.OnLeftDown)
 
     def OnPaint(self, event):
         cfgGui = self.getCfgGui()
@@ -206,7 +208,7 @@ class MyStatus(wx.Window):
         util.drawText(
             dc,
             pageText,
-            MyStatus.WIDTH - xoff,
+            w - xoff,
             cy,
             util.ALIGN_RIGHT,
             util.VALIGN_CENTER,
@@ -218,6 +220,16 @@ class MyStatus(wx.Window):
         x = MyStatus.X_ELEDIVIDER + xoff
         dc.DrawText(s1, x, 0)
         dc.DrawText(s2, x, cy)
+
+        urlRect = self._getMcpUrlRect(dc)
+        if urlRect:
+            util.drawText(
+                dc,
+                self.mcpUrl,
+                urlRect.x,
+                cy,
+                valign=util.VALIGN_CENTER,
+            )
 
         x = xoff
         s = "%s" % self.elemType
@@ -237,7 +249,90 @@ class MyStatus(wx.Window):
         self.tabNext = tabNext
         self.enterNext = enterNext
 
+        self._updateMcpStatusWidth()
         self.Refresh(False)
+
+    def SetMcpUrl(self, url):
+        self.mcpUrl = url
+        self._updateMcpStatusWidth()
+        self.SetToolTip(_("Click to copy MCP server address") if url else "")
+        self.Refresh(False)
+
+    def _getMcpUrlRect(self, dc=None):
+        if not self.mcpUrl:
+            return None
+
+        if dc is None:
+            dc = wx.ClientDC(self)
+
+        dc.SetFont(self.font)
+        hintWidth = max(
+            dc.GetTextExtent("%s [Enter]" % self.enterNext)[0],
+            dc.GetTextExtent("%s [Tab]" % self.tabNext)[0],
+        )
+        urlWidth = dc.GetTextExtent(self.mcpUrl)[0]
+        x = MyStatus.X_ELEDIVIDER + 15 + hintWidth
+        return wx.Rect(x, 0, urlWidth, self.GetClientSize()[1])
+
+    def _updateMcpStatusWidth(self):
+        width = MyStatus.WIDTH
+
+        if self.mcpUrl:
+            dc = wx.ClientDC(self)
+            dc.SetFont(self.font)
+            hintWidth = max(
+                dc.GetTextExtent("%s [Enter]" % self.enterNext)[0],
+                dc.GetTextExtent("%s [Tab]" % self.tabNext)[0],
+            )
+            urlWidth = dc.GetTextExtent(self.mcpUrl)[0]
+            maxPage = max(1, self.page, self.pageCnt)
+            pageWidth = dc.GetTextExtent(
+                "Page %d / %d" % (maxPage, maxPage)
+            )[0]
+            urlX = MyStatus.X_ELEDIVIDER + 15 + hintWidth
+            width = max(width, urlX + urlWidth + 10 + pageWidth + 5)
+
+        if self.GetMinSize().width != width:
+            self.SetMinSize((width, TAB_BAR_HEIGHT))
+            self.GetParent().Layout()
+
+    def OnLeftDown(self, event):
+        if self.mcpUrl:
+            urlRect = self._getMcpUrlRect()
+            if urlRect.Contains(event.GetPosition()):
+                if not wx.TheClipboard.Open():
+                    wx.MessageBox(
+                        _("Unable to open the clipboard."),
+                        _("Error"),
+                        wx.OK,
+                        self,
+                    )
+                    return
+
+                try:
+                    wx.TheClipboard.UsePrimarySelection(False)
+                    wx.TheClipboard.Clear()
+                    if not wx.TheClipboard.AddData(wx.TextDataObject(self.mcpUrl)):
+                        wx.MessageBox(
+                            _("Unable to copy the MCP server address."),
+                            _("Error"),
+                            wx.OK,
+                            self,
+                        )
+                        return
+                    if not wx.TheClipboard.Flush():
+                        wx.MessageBox(
+                            _("Unable to copy the MCP server address."),
+                            _("Error"),
+                            wx.OK,
+                            self,
+                        )
+                finally:
+                    wx.TheClipboard.Close()
+
+                return
+
+        event.Skip()
 
 
 # our own version of a tab control, which exists for two reasons: it does

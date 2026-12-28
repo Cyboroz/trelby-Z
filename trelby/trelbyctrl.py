@@ -45,6 +45,10 @@ KC_CTRL_N = 14
 KC_CTRL_P = 16
 KC_CTRL_V = 22
 
+MIN_ZOOM_PERCENT = 50
+MAX_ZOOM_PERCENT = 200
+ZOOM_STEP_PERCENT = 10
+
 
 class MyCtrl(wx.Control):
 
@@ -54,6 +58,8 @@ class MyCtrl(wx.Control):
 
         self.panel = parent
         self.gd = gd
+        self.zoomPercent = 100
+        self.zoomWheelRemainder = 0
 
         self.Bind(wx.EVT_SIZE, self.OnSize)
         self.Bind(wx.EVT_PAINT, self.OnPaint)
@@ -107,6 +113,7 @@ class MyCtrl(wx.Control):
 
     # update stuff that depends on configuration / view mode etc.
     def refreshCache(self):
+        self._refreshScreenFontMetrics()
         self.chX = util.getTextWidth(" ", pml.COURIER, self.sp.cfg.fontSize)
         self.chY = util.getTextHeight(self.sp.cfg.fontSize)
 
@@ -118,6 +125,29 @@ class MyCtrl(wx.Control):
         # page width and height on screen, in pixels
         self.pageW = int(self.pageW)
         self.pageH = int(self.mm2p * self.sp.cfg.paperHeight)
+
+    def getLogicalClientSize(self):
+        size = self.GetClientSize()
+        scale = self.zoomPercent / 100.0
+
+        return wx.Size(
+            max(1, int(size.width / scale)),
+            max(1, int(size.height / scale)),
+        )
+
+    def getLogicalPosition(self, pos):
+        return (
+            int(pos.x * 100 / self.zoomPercent),
+            int(pos.y * 100 / self.zoomPercent),
+        )
+
+    def _refreshScreenFontMetrics(self):
+        dc = wx.ClientDC(self)
+
+        for fi in self.gd.cfgGui.fonts:
+            fx, fy = util.getTextExtentFromDC(dc, fi.font, "O")
+            fi.fx = max(1, fx)
+            fi.fy = max(1, fy)
 
     def getCfgGui(self):
         return self.gd.cfgGui
@@ -284,7 +314,7 @@ class MyCtrl(wx.Control):
         self.gd.vm.makeLineVisible(self, line, texts, direction)
 
     def adjustScrollBar(self):
-        height = self.GetClientSize().height
+        height = self.getLogicalClientSize().height
 
         # rough approximation of how many lines fit onto the screen.
         # accuracy is not that important for this, so we don't even care
@@ -370,6 +400,7 @@ class MyCtrl(wx.Control):
         self.gd.cfgGl.recalc()
         self.refreshGuiConfig()
         self.gd.mainFrame.updateKbdCommands()
+        self.gd.mainFrame.updateToolBarIcons()
 
         for c in self.gd.mainFrame.getCtrls():
             c.sp.cfgGl = self.gd.cfgGl
@@ -456,8 +487,8 @@ class MyCtrl(wx.Control):
             self.sp.clearMark()
             self.updateScreen()
 
-        pos = event.GetPosition()
-        line, col = self.gd.vm.pos2linecol(self, pos.x, pos.y)
+        x, y = self.getLogicalPosition(event.GetPosition())
+        line, col = self.gd.vm.pos2linecol(self, x, y)
 
         self.mouseSelectActive = True
 
@@ -480,8 +511,8 @@ class MyCtrl(wx.Control):
             self.OnLeftDown(event, mark=True)
 
     def OnRightDown(self, event):
-        pos = event.GetPosition()
-        line, col = self.gd.vm.pos2linecol(self, pos.x, pos.y)
+        x, y = self.getLogicalPosition(event.GetPosition())
+        line, col = self.gd.vm.pos2linecol(self, x, y)
 
         if self.sp.mark:
             m = self.gd.mainFrame.rightClickMenuWithCut
@@ -495,6 +526,31 @@ class MyCtrl(wx.Control):
         self.PopupMenu(m)
 
     def OnMouseWheel(self, event):
+        if event.ControlDown():
+            wheelDelta = event.GetWheelDelta()
+            if wheelDelta <= 0:
+                wheelDelta = 120
+
+            self.zoomWheelRemainder += event.GetWheelRotation()
+            steps = int(self.zoomWheelRemainder / wheelDelta)
+            if steps == 0:
+                return
+
+            self.zoomWheelRemainder -= steps * wheelDelta
+            zoomPercent = util.clamp(
+                self.zoomPercent + steps * ZOOM_STEP_PERCENT,
+                MIN_ZOOM_PERCENT,
+                MAX_ZOOM_PERCENT,
+            )
+
+            if zoomPercent != self.zoomPercent:
+                self.zoomPercent = zoomPercent
+                self.updateScreen()
+
+            return
+
+        self.zoomWheelRemainder = 0
+
         if event.GetWheelRotation() > 0:
             delta = -self.gd.cfgGl.mouseWheelLines
         else:
@@ -1274,16 +1330,20 @@ class MyCtrl(wx.Control):
     def OnKeyChar(self, ev):
         kc = ev.GetUnicodeKey()
 
+        if (
+            not util.isValidInputChar(kc)
+            and not ev.ControlDown()
+            and not ev.AltDown()
+        ):
+            keyCode = ev.GetKeyCode()
+            if util.isValidInputChar(keyCode):
+                kc = keyCode
+
         cs = screenplay.CommandState()
         cs.mark = bool(ev.ShiftDown())
         scrollDirection = config.SCROLL_CENTER
 
         if not ev.ControlDown() and not ev.AltDown() and util.isValidInputChar(kc):
-            # WX2.6-FIXME: we should probably use GetUnicodeKey() (dunno
-            # how to get around the isValidInputChar test in the preceding
-            # line, need to test what GetUnicodeKey() returns on
-            # non-input-character events)
-
             addChar = True
 
             # If there's something selected, either remove it, or clear selection.
@@ -1306,7 +1366,7 @@ class MyCtrl(wx.Control):
 
         else:
             cmd = self.gd.mainFrame.kbdCommands.get(
-                util.Key(kc, ev.ControlDown(), ev.AltDown(), ev.ShiftDown()).toInt()
+                util.Key.fromKE(ev).toInt()
             )
 
             if cmd:
@@ -1345,7 +1405,11 @@ class MyCtrl(wx.Control):
         else:
             dc = wx.PaintDC(self)
 
-        size = self.GetClientSize()
+        zoomScale = self.zoomPercent / 100.0
+        if self.zoomPercent != 100:
+            dc.SetUserScale(zoomScale, zoomScale)
+
+        size = self.getLogicalClientSize()
         marked = self.sp.getMarkedLines()
         lineh = self.gd.vm.getLineHeight(self)
         posX = -1
@@ -1473,9 +1537,11 @@ class MyCtrl(wx.Control):
                     posX = t.x
                     cursorY = y
                     acFi = fi
+                    dc.SetFont(fi.font)
+                    cursorX = dc.GetTextExtent(t.text[: self.sp.column])[0]
                     dc.SetPen(self.gd.cfgGui.cursorPen)
                     dc.SetBrush(self.gd.cfgGui.cursorBrush)
-                    dc.DrawRectangle(t.x + self.sp.column * fx, y, fx, fi.fy)
+                    dc.DrawRectangle(t.x + cursorX, y, fx, fi.fy)
 
             if len(t.text) != 0:
                 # tl = texts.get(fi.font)
@@ -1530,7 +1596,7 @@ class MyCtrl(wx.Control):
         # scroll bar width
         sbw = 10
 
-        size = self.GetClientSize()
+        size = self.getLogicalClientSize()
 
         dc.SetFont(fi.font)
 

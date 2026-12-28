@@ -15,6 +15,7 @@ import trelby.charmapdlg as charmapdlg
 import trelby.commandsdlg as commandsdlg
 import trelby.config as config
 import trelby.misc as misc
+import trelby.mcp_server as mcp_server
 import trelby.namesdlg as namesdlg
 import trelby.spellcheckcfgdlg as spellcheckcfgdlg
 import trelby.splash as splash
@@ -36,6 +37,9 @@ class MyFrame(wx.Frame):
         self.showFormatting = False
         self.gd = gd
         self.myApp = myApp
+        self.mcpServer = None
+        self.mcpMenuItem = None
+        self._mcpClosing = False
 
         self.SetSizeHints(gd.cvars.getMin("width"), gd.cvars.getMin("height"))
 
@@ -171,6 +175,11 @@ class MyFrame(wx.Frame):
         toolsMenu.Append(
             ID_TOOLS_WATERMARK, "(&G) " + _("Generate watermarked PDFs") + "..."
         )
+        toolsMenu.AppendSeparator()
+        self.mcpMenuItem = toolsMenu.Append(
+            ID_TOOLS_MCP_SERVER, _("Start MCP Server")
+        )
+        self.mcpMenuItem.Enable(mcp_server.MCP_AVAILABLE)
 
         helpMenu = wx.Menu()
         helpMenu.Append(ID_HELP_COMMANDS, "(&C) " + _("Commands") + "...")
@@ -189,20 +198,13 @@ class MyFrame(wx.Frame):
         self.SetMenuBar(self.menuBar)
 
         self.toolBar = self.CreateToolBar(wx.TB_VERTICAL)
+        self.toolBarIcons = []
+        iconSize = gd.cfgGl.toolbarIconSize
+        self.toolBar.SetToolBitmapSize(wx.Size(iconSize, iconSize))
 
         def addTB(id, iconFilename, toolTip):
-            filepath = misc.getFullPath(("trelby/resources/%s" % iconFilename))
-
-            # neat hack to change the color of the SVG
-            with open(filepath, "r") as svg_file:
-                svg_content = svg_file.read()
-
-            if wx.SystemSettings.GetAppearance().IsDark():
-                svg_content = svg_content.replace("fill:#000000", "fill:#CCCCCC")
-            svg_content = svg_content.encode()
-
-            # svg_image = wx.svg.SVGimage.CreateFromBytes(svg_content)
-            bitmap = wx.BitmapBundle.FromSVG(svg_content, wx.Size(32, 32))
+            self.toolBarIcons.append((id, iconFilename))
+            bitmap = self.getToolBarBitmap(iconFilename)
 
             self.toolBar.AddTool(
                 id,
@@ -371,6 +373,7 @@ class MyFrame(wx.Frame):
             self.Bind(wx.EVT_MENU, self.OnCharacterMap, id=ID_TOOLS_CHARMAP)
             self.Bind(wx.EVT_MENU, self.OnCompareScripts, id=ID_TOOLS_COMPARE_SCRIPTS)
             self.Bind(wx.EVT_MENU, self.OnWatermark, id=ID_TOOLS_WATERMARK)
+            self.Bind(wx.EVT_MENU, self.OnToggleMCPServer, id=ID_TOOLS_MCP_SERVER)
             self.Bind(wx.EVT_MENU, self.OnHelpCommands, id=ID_HELP_COMMANDS)
             self.Bind(wx.EVT_MENU, self.OnHelpManual, id=ID_HELP_MANUAL)
             self.Bind(wx.EVT_MENU, self.OnAbout, id=ID_HELP_ABOUT)
@@ -823,6 +826,32 @@ class MyFrame(wx.Frame):
         self.ShowFullScreen(not self.IsFullScreen(), wx.FULLSCREEN_ALL)
         self.panel.ctrl.SetFocus()
 
+    def getToolBarBitmap(self, iconFilename):
+        filepath = misc.getFullPath(("trelby/resources/%s" % iconFilename))
+
+        with open(filepath, "r", encoding="utf-8") as svg_file:
+            svg_content = svg_file.read()
+
+        if wx.SystemSettings.GetAppearance().IsDark():
+            svg_content = svg_content.replace("fill:#000000", "fill:#CCCCCC")
+
+        iconSize = self.gd.cfgGl.toolbarIconSize
+        return wx.BitmapBundle.FromSVG(
+            svg_content.encode("utf-8"), wx.Size(iconSize, iconSize)
+        )
+
+    def updateToolBarIcons(self):
+        iconSize = self.gd.cfgGl.toolbarIconSize
+        size = wx.Size(iconSize, iconSize)
+        self.toolBar.SetToolBitmapSize(size)
+
+        for toolId, iconFilename in self.toolBarIcons:
+            bitmap = self.getToolBarBitmap(iconFilename).GetBitmap(size)
+            self.toolBar.SetToolNormalBitmap(toolId, bitmap)
+
+        self.toolBar.Realize()
+        self.Layout()
+
     def OnPaginate(self, event=None):
         self.panel.ctrl.OnPaginate()
 
@@ -958,6 +987,45 @@ class MyFrame(wx.Frame):
     def OnToolBarMenu(self, event, menu):
         self.PopupMenu(menu)
 
+    def OnToggleMCPServer(self, event=None):
+        if self.mcpServer:
+            server = self.mcpServer
+            self.mcpServer = None
+            server.stop()
+            self.mcpMenuItem.SetItemLabel(_("Start MCP Server"))
+            self.statusCtrl.SetMcpUrl("")
+            return
+
+        try:
+            server = mcp_server.MCPServer(self, self.gd.cfgGl.mcpPort)
+            server.start()
+        except mcp_server.MCPServerError as exc:
+            wx.MessageBox(
+                _("Unable to start the MCP server:\n{}").format(exc),
+                _("Error"),
+                wx.OK,
+                self,
+            )
+            return
+
+        self.mcpServer = server
+        self.mcpMenuItem.SetItemLabel(_("Stop MCP Server"))
+        self.statusCtrl.SetMcpUrl(server.url)
+
+    def OnMCPServerError(self, server, error):
+        if self._mcpClosing or self.mcpServer is not server:
+            return
+
+        self.mcpServer = None
+        self.mcpMenuItem.SetItemLabel(_("Start MCP Server"))
+        self.statusCtrl.SetMcpUrl("")
+        wx.MessageBox(
+            _("The MCP server stopped unexpectedly:\n{}").format(error),
+            _("Error"),
+            wx.OK,
+            self,
+        )
+
     def OnCloseWindow(self, event):
         doExit = True
         if event.CanVeto() and self.isModifications():
@@ -975,6 +1043,10 @@ class MyFrame(wx.Frame):
                 doExit = False
 
         if doExit:
+            self._mcpClosing = True
+            if self.mcpServer:
+                self.mcpServer.stop()
+                self.mcpServer = None
             util.writeToFile(self.gd.stateFilename, self.gd.save(), self)
             util.removeTempFiles(misc.tmpPrefix)
             self.Destroy()

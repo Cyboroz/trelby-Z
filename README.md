@@ -43,3 +43,16 @@ Once chocolatey is set up (https://chocolatey.org/install):
 4. make
 
 5. ./trelby.py
+
+### Optional local MCP server
+
+Install the optional FastMCP dependency with `pip install ".[mcp]"` from the
+source tree, or `pip install "trelby[mcp]"` from PyPI. In Trelby, set the port
+under **File > Settings > Change > Misc**, then choose **Tools > Start MCP
+Server**. The local SSE endpoint is shown in the status bar (by default,
+`http://127.0.0.1:8765/sse`). The server is only bound to the loopback
+interface.
+
+In the editor, hold **Ctrl** and use the mouse wheel to zoom the on-screen
+script from 50% to 200%. This changes only the view; screenplay and PDF
+formatting remain unchanged.

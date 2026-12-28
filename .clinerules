@@ -1,0 +1,11 @@
+# Regole per Cline nel progetto Trelby
+
+- Il progetto è Trelby, un editor di sceneggiature scritto in Python con wxPython.
+- Lavora solo sul branch `prove-modifiche`. Non fare checkout di altri branch.
+- Non fare commit su `main` e non fare `git push`.
+- Non modificare o installare nulla fuori dalla cartella del progetto.
+- Prima di modificare un file, leggilo. Prima di cambiare più file, spiega il piano.
+- Non toccare la cartella `venv/`.
+- Chiedi conferma prima di eseguire comandi che cancellano file o modificano molte cose insieme.
+- Commenta in inglese il codice che scrivi per farlo capire ad un principiante
+

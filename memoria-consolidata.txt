@@ -1,0 +1,352 @@
+# Struttura del Progetto Trelby
+
+## Panoramica generale
+
+Trelby è un editor di sceneggiature scritto in Python con wxPython. Il progetto è organizzato in una struttura ben definita che separa le funzionalità principali in moduli specifici.
+
+## Struttura della cartella
+
+```
+trelby/
+├── trelby/                 # Cartella principale del codice sorgente
+│   ├── __init__.py         # File di inizializzazione del pacchetto
+│   ├── trelby.py           # Punto di ingresso principale dell'applicazione
+│   ├── trelbyframe.py      # Classe principale della finestra dell'interfaccia grafica
+│   ├── trelbypanel.py      # Classe per il pannello principale
+│   ├── trelbyctrl.py       # Classe principale del controllo dell'interfaccia
+│   ├── configpages/        # Cartella contenente i pannelli di configurazione
+│   │   ├── aboutpanel.py
+│   │   ├── colorspanel.py
+│   │   ├── displaypanel.py
+│   │   ├── elementsglobalpanel.py
+│   │   ├── elementspanel.py
+│   │   ├── formattingpanel.py
+│   │   ├── keyboardpanel.py
+│   │   ├── miscpanel.py
+│   │   ├── paperpanel.py
+│   │   ├── pdffontspanel.py
+│   │   ├── pdfpanel.py
+│   │   ├── scriptaboutpanel.py
+│   │   └── stringspanel.py
+│   ├── config.py           # Gestione delle configurazioni
+│   ├── screenplay.py       # Classe principale per la gestione degli screenplay
+│   ├── globaldata.py       # Dati globali dell'applicazione
+│   ├── misc.py             # Funzioni di utilità varie
+│   ├── util.py             # Utilità di base
+│   ├── viewmode.py         # Gestione delle modalità di visualizzazione
+│   ├── undo.py             # Sistema di annullamento/ripristino
+│   └── altre librerie...   # File per funzionalità specifiche
+├── doc/                    # Documentazione
+├── po/                     # File di traduzione (lingue)
+├── resources/              # Risorse dell'applicazione
+├── tests/                  # Test del software
+└── altri file di configurazione...
+```
+
+## Componenti principali del codice
+
+### 1. Punto di ingresso principale (`trelby.py`)
+- File che inizializza l'applicazione
+- Carica le dipendenze wxPython
+- Crea l'oggetto MyApp e avvia il ciclo principale
+
+### 2. Interfaccia utente (`trelbyframe.py` e `trelbypanel.py`)
+- `MyFrame`: Classe principale della finestra dell'applicazione
+- `MyPanel`: Pannello che contiene il controllo principale
+- Gestione dei menu, barre degli strumenti e eventi
+
+### 3. Controllo principale (`trelbyctrl.py`)
+- `MyCtrl`: Classe che gestisce l'interfaccia utente principale
+- Gestione dell'input da tastiera e mouse
+- Implementazione delle funzioni di editing (copia, taglia, incolla, ecc.)
+- Gestione dei comandi per la modifica del testo
+
+### 4. Gestione degli screenplay (`screenplay.py`)
+- `Screenplay`: Classe principale per la gestione degli screenplay
+- Definizione dei tipi di elementi (scene, azioni, dialoghi, ecc.)
+- Sistema di formattazione e paginazione
+- Gestione delle operazioni di undo/redo
+
+### 5. Configurazione (`config.py`)
+- Gestione delle configurazioni globali e per script
+- Definizione delle impostazioni di visualizzazione e formato
+
+## Architettura del software
+
+L'applicazione segue un pattern architetturale che separa chiaramente i vari componenti:
+
+1. **Layer di presentazione**: wxPython per l'interfaccia utente
+2. **Layer di logica applicativa**: Classi principali come `Screenplay`, `MyCtrl`
+3. **Layer di gestione dati**: Sistema di configurazione e salvataggio
+4. **Layer di utilità**: Funzioni di supporto per operazioni comuni
+
+## File principali
+
+- `trelby.py`: Punto d'ingresso dell'applicazione
+- `trelbyframe.py`: Gestione della finestra principale e menu
+- `trelbyctrl.py`: Controllo dell'interfaccia principale
+- `screenplay.py`: Gestione degli screenplay e elementi testuali
+- `config.py`: Sistema di configurazione
+- `globaldata.py`: Dati globali dell'applicazione
+
+## Funzionalità principali
+
+L'applicazione supporta:
+- Creazione e modifica di sceneggiature
+- Importazione ed esportazione in vari formati (PDF, RTF, TXT, FDX, HTML, Fountain)
+- Sistema di correzione ortografica
+- Generazione di report (personaggi, luoghi, dialoghi)
+- Gestione dei titoli e header
+- Sistema di undo/redo
+- Visualizzazione in modalità bozza, layout o side-by-side
+- Supporto per i caratteri speciali e le tabulazioni
+
+Il progetto è stato aggiornato per essere compatibile con Python 3 e include una struttura ben organizzata che facilita la manutenzione e l'estensione delle funzionalità.
+
+Analizzando questo repository (Trelby) per integrare un server MCP locale multipiattaforma (Windows, Linux, macOS) basato su HTTP/SSE (127.0.0.1) che esponga la sceneggiatura aperta a client esterni come LM Studio, risulta quanto segue.
+
+
+
+# Come Trelby Memorizza i Dati Internamente
+
+## Struttura dei File di Progetto (.trelby)
+
+I file di progetto di Trelby utilizzano un formato personalizzato per salvare lo screenplay. Quando un documento viene salvato, il sistema:
+
+1. **Serializza** l'intero contenuto dello screenplay in una struttura testuale
+2. **Salva le configurazioni** specifiche per lo script (formattazione, paginazione)
+3. **Memorizza gli elementi strutturali** come scene, azioni, dialoghi, personaggi
+
+## Architettura dei Dati Principali
+
+### 1. Classe Screenplay (`screenplay.py`)
+
+La classe principale che gestisce tutto il contenuto dello screenplay:
+
+```python
+class Screenplay:
+    def __init__(self, cfgGl):
+        self.lines = []  # Lista di oggetti Line che rappresentano ogni riga del documento
+        self.cfg = Config()  # Configurazione specifica per lo script
+        self.titles = Titles()  # Titoli e header della sceneggiatura
+        self.headers = Headers()  # Header di pagina
+        self.locations = Locations()  # Database dei luoghi
+        self.scDict = SpellCheckerDict()  # Dizionario ortografico personalizzato
+        self.autoCompletion = AutoCompletion()  # Sistema di completamento automatico
+```
+
+### 2. Classe Line (`line.py`)
+
+Ogni riga del documento è rappresentata da un oggetto `Line`:
+
+```python
+class Line:
+    def __init__(self, lb=LB_LAST, lt=ACTION, text=""):
+        self.lb = lb  # Line break type (LB_LAST, LB_SPACE, LB_FORCED)
+        self.lt = lt  # Line type (SCENE, ACTION, CHARACTER, DIALOGUE, etc.)
+        self.text = text  # Contenuto testuale della riga
+```
+
+### 3. Tipi di Elementi dello Screenplay
+
+I diversi tipi di elementi che possono essere presenti in uno screenplay sono definiti come costanti:
+
+- `SCENE` - Scene del film
+- `ACTION` - Azioni descrittive  
+- `CHARACTER` - Nomi dei personaggi
+- `DIALOGUE` - Dialoghi
+- `PARENTHETICAL` - Parentesi (indicazioni di esecuzione)
+- `TRANSITION` - Transizioni tra scene
+- `SHOT` - Tipi di riprese
+- `ACTBREAK` - Interruzioni di atto
+- `NOTE` - Note interne
+
+## Struttura Interna dei Dati
+
+### 1. Memorizzazione delle Linee
+
+I dati sono memorizzati come una lista di oggetti `Line`:
+
+```python
+# Esempio di struttura interna:
+screenplay.lines = [
+    Line(lt=SCENE, text="EXT. MOUNTAIN TOP - DAY"),
+    Line(lt=ACTION, text="The wind howls through the rocks."),
+    Line(lt=CHARACTER, text="JACK"),
+    Line(lt=DIALOGUE, text="I can't believe we made it!"),
+    Line(lt=PARENTHETICAL, text="(looking around)"),
+    Line(lt=DIALOGUE, text="This is incredible!")
+]
+```
+
+### 2. Gestione dei Personaggi
+
+I personaggi sono memorizzati attraverso:
+
+- **Nomi riconosciuti** nella lista dei personaggi (`names.txt`)
+- **Riferimenti nei dialoghi** che vengono automaticamente riconosciuti
+- **Database di personaggi** personalizzabile (`screenplay.characters`)
+
+### 3. Gestione dei Luoghi
+
+I luoghi sono gestiti tramite:
+
+- `Locations()` - Database dei luoghi
+- `screenplay.locations` - Struttura che contiene i dati sui luoghi
+- Sistema di riconoscimento automatico durante l'editing
+
+### 4. Struttura di Salvataggio
+
+Quando viene salvato un file `.trelby`, il processo segue questi passaggi:
+
+1. **Serializzazione del contenuto testuale** delle linee
+2. **Salvataggio della configurazione specifica dello script**
+3. **Memorizzazione delle informazioni strutturali** (titoli, header, paginazione)
+4. **Conservazione dei dati personalizzati** (dizionario ortografico, completamento automatico)
+
+## Funzioni Principali di Accesso ai Dati
+
+### 1. Caricamento dei File (`Screenplay.load`)
+
+```python
+@staticmethod
+def load(s: str, cfgGl):
+    # Carica un file .trelby da stringa
+    # Analizza il contenuto e costruisce la struttura interna
+    lines = s.splitlines()
+    # Parsing delle linee e creazione degli oggetti Line
+```
+
+### 2. Salvataggio dei File (`Screenplay.save`)
+
+```python
+def save(self) -> bytes:
+    # Converte l'intero screenplay in formato testuale
+    # Salva le configurazioni e il contenuto principale
+```
+
+### 3. Accesso alle Linee
+
+```python
+# Accedere a linee specifiche
+line = screenplay.lines[0]  # Prima riga
+text = line.text           # Testo della riga
+type = line.lt             # Tipo di elemento (SCENE, DIALOGUE, etc.)
+
+# Scorrere tutte le linee
+for line in screenplay.lines:
+    print(f"Tipo: {line.lt}, Contenuto: {line.text}")
+```
+
+### 4. Ricerca e Analisi
+
+```python
+# Ottenere informazioni specifiche
+def getCharacters(self):
+    # Cerca tutti i nomi di personaggi (linee con tipo CHARACTER)
+    characters = []
+    for line in self.lines:
+        if line.lt == CHARACTER:
+            characters.append(line.text)
+    return characters
+
+def getScenes(self):
+    # Cerca tutte le scene
+    scenes = []
+    for line in self.lines:
+        if line.lt == SCENE:
+            scenes.append(line.text)
+    return scenes
+
+def getDialogues(self):
+    # Cerca tutti i dialoghi
+    dialogues = []
+    for line in self.lines:
+        if line.lt == DIALOGUE:
+            dialogues.append(line.text)
+    return dialogues
+```
+
+## Strutture di Dati Secondarie
+
+### 1. Database dei Personaggi (`screenplay.characters`)
+
+Memorizza informazioni sui personaggi come:
+- Nomi completi
+- Descrizioni
+- Relazioni con altri personaggi
+- Note personalizzate
+
+### 2. Database dei Luoghi (`screenplay.locations`)
+
+Contiene:
+- Nome dei luoghi
+- Descrizione
+- Posizione nel copione
+- Informazioni correlate
+
+### 3. Configurazione Personalizzata
+
+Ogni script ha una propria configurazione che include:
+- Impostazioni di formattazione
+- Parametri di paginazione
+- Preferenze personalizzate per il documento
+
+## Accesso ai Dati Principali
+
+### Per ottenere l'elenco dei personaggi:
+
+```python
+def getCharacterList(self):
+    characters = []
+    for line in self.lines:
+        if line.lt == CHARACTER and line.text not in characters:
+            characters.append(line.text)
+    return characters
+```
+
+### Per ottenere il contenuto completo dello screenplay:
+
+```python
+def getAllContent(self):
+    content = []
+    for line in self.lines:
+        content.append({
+            'type': line.lt,
+            'text': line.text,
+            'line_number': i
+        })
+    return content
+```
+
+## Conclusione
+
+Trelby memorizza i dati internamente attraverso una struttura ben definita che separa il contenuto testuale dai metadati di configurazione. Ogni elemento dello screenplay è rappresentato come un oggetto `Line` con un tipo specifico, permettendo una facile analisi e manipolazione del contenuto per generare report, effettuare ricerche e applicare le funzioni di editing.
+
+I dati sono organizzati in modo da consentire:
+- Accesso rapido ai singoli elementi
+- Ricerca efficiente di personaggi, luoghi e scene
+- Gestione delle operazioni di undo/redo
+- Salvataggio e caricamento completi del documento
+
+--
+
+Struttura del documento
+
+Screenplay e le costanti dei tipi sono in screenplay.py. I tipi sono SCENE, ACTION, CHARACTER, DIALOGUE, PAREN, TRANSITION, SHOT, NOTE e ACTBREAK: il nome effettivo è PAREN, non PARENTHETICAL.
+La classe Line è in line.py; conserva lb, lt e text.
+Documento attivo e cursore
+
+MyFrame gestisce le schede: tabCtrl contiene le pagine e self.panel identifica quella selezionata; OnPageChange aggiorna il pannello attivo (trelbyframe.py).
+Ogni MyCtrl gestisce l’editor della propria scheda e tiene lo screenplay in self.sp. La posizione del cursore, però, è nello screenplay: sp.line e sp.column (screenplay.py).
+Undo/Redo e inserimento annullabile
+
+undo.py definisce gli oggetti che registrano le modifiche; la cronologia è mantenuta da Screenplay, tramite addUndo, undoCmd e redoCmd (screenplay.py).
+Per un blocco arbitrario di righe, usa undo.AnyDifference: crea lo snapshot prima della modifica, chiama setAfter(sp) dopo e registra il risultato con sp.addUndo(u). È il modello già usato da Screenplay.paste() (screenplay.py):
+
+Questo crea una singola voce di undo. Ctrl+Z passa da MyCtrl.OnUndo() alla cronologia dello screenplay (trelbyctrl.py).
+Menu e preferenze globali
+
+La barra dei menu è costruita in trelbyframe.py.
+Le preferenze globali sono serializzate da ConfigGlobal in config.py e salvate normalmente in default.conf sotto misc.confPath (globaldata.py); applyGlobalCfg scrive quel file dopo l’applicazione della configurazione (trelbyctrl.py). Il percorso predefinito è %USERPROFILE%\Trelby\conf su Windows e, su Linux/macOS, XDG_CONFIG_HOME/trelby oppure una directory sotto la home (misc.py). È previsto anche l’override del file con --conf.
+Quindi la porta del server non deve entrare nel formato .trelby: puoi aggiungerla alla configurazione globale oppure conservarla in un file separato nella directory utente. state è un file distinto, usato per lo stato della finestra e dell’interfaccia.
