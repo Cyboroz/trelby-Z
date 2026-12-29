@@ -2,9 +2,17 @@ import json
 import os
 import tempfile
 from dataclasses import asdict, dataclass
+from urllib.parse import urlsplit
 
 
-_PROVIDERS = ("lmstudio", "ollama")
+try:
+    import keyring
+except ImportError:
+    keyring = None
+
+
+KEYRING_SERVICE = "trelby-ai"
+_PROVIDERS = ("lmstudio", "ollama", "openai_compatible")
 _CONTEXT_PROFILES = ("compact", "balanced", "extended")
 _CONTEXT_BUDGETS = {
     "compact": {
@@ -39,6 +47,8 @@ class AISettings:
     mcp_enabled: bool = True
     mcp_host: str = "127.0.0.1"
     mcp_port: int = 8765
+    custom_base_url: str = ""
+    use_server_defaults: bool = False
 
     def __post_init__(self):
         _validate_settings(self)
@@ -48,13 +58,32 @@ def _validate_settings(settings):
     if type(settings.enabled) is not bool:
         raise ValueError("enabled must be a boolean.")
     if settings.provider not in _PROVIDERS:
-        raise ValueError("provider must be 'lmstudio' or 'ollama'.")
+        raise ValueError(
+            "provider must be 'lmstudio', 'ollama', or 'openai_compatible'."
+        )
     if type(settings.lmstudio_url) is not str or not settings.lmstudio_url.strip():
         raise ValueError("lmstudio_url must be a non-empty string.")
     if type(settings.ollama_url) is not str or not settings.ollama_url.strip():
         raise ValueError("ollama_url must be a non-empty string.")
     if type(settings.model_id) is not str:
         raise ValueError("model_id must be a string.")
+    if type(settings.custom_base_url) is not str:
+        raise ValueError("custom_base_url must be a string.")
+    if settings.provider == "openai_compatible":
+        parsed_url = urlsplit(settings.custom_base_url.strip())
+        if (
+            parsed_url.scheme not in ("http", "https")
+            or not parsed_url.netloc
+            or parsed_url.username is not None
+            or parsed_url.password is not None
+            or parsed_url.query
+            or parsed_url.fragment
+        ):
+            raise ValueError(
+                "custom_base_url must be an HTTP or HTTPS URL without credentials."
+            )
+    if type(settings.use_server_defaults) is not bool:
+        raise ValueError("use_server_defaults must be a boolean.")
     if settings.context_profile not in _CONTEXT_PROFILES:
         raise ValueError("context_profile must be compact, balanced, or extended.")
     if type(settings.mcp_enabled) is not bool:
@@ -119,3 +148,75 @@ def get_context_budget(profile):
     if not isinstance(profile, str) or profile not in _CONTEXT_BUDGETS:
         raise ValueError("Unknown context profile: {!r}.".format(profile))
     return dict(_CONTEXT_BUDGETS[profile])
+
+
+def get_api_key(env_var="TRELBY_AI_API_KEY", account="openai_compatible"):
+    """Return an API key from the environment first, then the system keyring."""
+    if isinstance(env_var, str) and env_var:
+        value = os.environ.get(env_var)
+        if isinstance(value, str) and value:
+            return value, "env"
+    if keyring is None:
+        return "", "none"
+    if not isinstance(account, str) or not account.strip():
+        return "", "none"
+    try:
+        value = keyring.get_password(KEYRING_SERVICE, account.strip())
+    except Exception:
+        return "", "none"
+    if isinstance(value, str) and value:
+        return value, "keyring"
+    return "", "none"
+
+
+def is_keyring_available(account="openai_compatible"):
+    """Check that the configured keyring backend accepts password reads."""
+    if keyring is None or not isinstance(account, str) or not account.strip():
+        return False
+    try:
+        keyring.get_password(KEYRING_SERVICE, account.strip())
+    except Exception:
+        return False
+    return True
+
+
+def set_api_key(api_key, account="openai_compatible"):
+    """Store or remove an API key without exposing it in errors."""
+    if not isinstance(api_key, str):
+        return False, "API key must be text."
+    if not isinstance(account, str) or not account.strip():
+        return False, "Invalid keyring account."
+    if keyring is None:
+        return False, (
+            "System keyring unavailable. Run pip install keyring or set "
+            "TRELBY_AI_API_KEY."
+        )
+    try:
+        if api_key.strip():
+            keyring.set_password(KEYRING_SERVICE, account.strip(), api_key)
+            return True, "API key saved in the system keyring."
+        if not delete_api_key(account):
+            return False, (
+                "System keyring unavailable. Run pip install keyring or set "
+                "TRELBY_AI_API_KEY."
+            )
+        return True, "API key removed from the system keyring."
+    except Exception:
+        return False, (
+            "System keyring unavailable. Run pip install keyring or set "
+            "TRELBY_AI_API_KEY."
+        )
+
+
+def delete_api_key(account="openai_compatible"):
+    """Remove a stored API key; return false when the keyring is unavailable."""
+    if keyring is None or not isinstance(account, str) or not account.strip():
+        return False
+    account = account.strip()
+    try:
+        if keyring.get_password(KEYRING_SERVICE, account) is None:
+            return True
+        keyring.delete_password(KEYRING_SERVICE, account)
+    except Exception:
+        return False
+    return True

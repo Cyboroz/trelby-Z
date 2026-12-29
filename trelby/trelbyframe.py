@@ -1197,7 +1197,15 @@ class MyFrame(wx.Frame):
             )
 
     def OnAISettings(self, event=None):
-        dlg = ai_settings_dialog.AISettingsDialog(self, self.aiSettingsPath)
+        current_ctrl = self.panel.ctrl
+        font_size = (
+            current_ctrl.sp.cfg.fontSize * current_ctrl.zoomPercent / 100.0
+        )
+        dlg = ai_settings_dialog.AISettingsDialog(
+            self,
+            self.aiSettingsPath,
+            font_size=font_size,
+        )
         try:
             if dlg.ShowModal() != wx.ID_OK:
                 return

@@ -327,6 +327,264 @@ def test_generate_text_dispatches_chat_requests_to_both_providers(monkeypatch):
     )
 
 
+def test_openai_compatible_uses_bearer_auth_for_model_list_and_completion(
+    monkeypatch,
+):
+    requests = []
+
+    def urlopen(request, timeout):
+        requests.append(request)
+        if request.full_url.endswith("/models"):
+            return json_response(
+                {"data": [{"id": "cloud-model", "context_length": 32768}]}
+            )
+        return json_response(
+            {"choices": [{"message": {"content": "Cloud response"}}]}
+        )
+
+    monkeypatch.setattr(ai_providers.urllib.request, "urlopen", urlopen)
+
+    models = ai_providers.list_openai_compatible_models(
+        "https://api.example.test/v1",
+        api_key="private-token",
+    )
+    result = ai_providers.generate_text(
+        "openai_compatible",
+        "https://api.example.test/v1",
+        "cloud-model",
+        "System",
+        "User",
+        api_key="private-token",
+    )
+
+    assert models[0].context_length == 32768
+    assert result == "Cloud response"
+    assert [request.full_url for request in requests] == [
+        "https://api.example.test/v1/models",
+        "https://api.example.test/v1/chat/completions",
+    ]
+    assert all(
+        request.get_header("Authorization") == "Bearer private-token"
+        for request in requests
+    )
+
+
+def test_openai_compatible_omits_auth_header_without_api_key(monkeypatch):
+    requests = []
+
+    def urlopen(request, timeout):
+        requests.append(request)
+        return json_response(
+            {"choices": [{"message": {"content": "Public response"}}]}
+        )
+
+    monkeypatch.setattr(ai_providers.urllib.request, "urlopen", urlopen)
+
+    assert (
+        ai_providers.generate_text(
+            "openai_compatible",
+            "http://localhost:8080/v1",
+            "local-model",
+            "",
+            "Prompt",
+        )
+        == "Public response"
+    )
+    assert requests[0].get_header("Authorization") is None
+
+
+def test_server_defaults_omit_sampling_and_context_options(monkeypatch):
+    requests = []
+
+    def urlopen(request, timeout):
+        payload = json.loads(request.data.decode("utf-8"))
+        requests.append((request.full_url, payload))
+        if request.full_url.endswith("/api/chat"):
+            return json_response({"message": {"content": "Ollama"}})
+        return json_response(
+            {"choices": [{"message": {"content": "Compatible"}}]}
+        )
+
+    monkeypatch.setattr(ai_providers.urllib.request, "urlopen", urlopen)
+
+    ai_providers.generate_text(
+        "lmstudio",
+        "http://lmstudio",
+        "model-a",
+        "",
+        "Prompt",
+        use_server_defaults=True,
+    )
+    ai_providers.generate_text(
+        "ollama",
+        "http://ollama",
+        "model-b",
+        "",
+        "Prompt",
+        num_ctx=4096,
+        use_server_defaults=True,
+    )
+    ai_providers.generate_text(
+        "openai_compatible",
+        "http://custom/v1",
+        "model-c",
+        "",
+        "Prompt",
+        use_server_defaults=True,
+    )
+
+    assert "temperature" not in requests[0][1]
+    assert "options" not in requests[1][1]
+    assert "temperature" not in requests[2][1]
+
+
+def test_openai_compatible_streaming_uses_sse_and_bearer_auth(monkeypatch):
+    response = io.BytesIO(
+        b'data: {"model":"served-model","choices":[{"delta":{"content":"Hello"}}]}\n'
+        b"data: [DONE]\n"
+    )
+    requests = []
+
+    def urlopen(request, timeout):
+        requests.append((request, json.loads(request.data.decode("utf-8"))))
+        return response
+
+    monkeypatch.setattr(ai_providers.urllib.request, "urlopen", urlopen)
+
+    result = ai_providers.generate_text_stream(
+        "openai_compatible",
+        "https://api.example.test/v1",
+        "requested-model",
+        "System",
+        "User",
+        api_key="stream-token",
+        use_server_defaults=True,
+        on_progress=lambda _message: None,
+    )
+
+    assert result == "Hello"
+    assert requests[0][0].full_url.endswith("/v1/chat/completions")
+    assert requests[0][0].get_header("Authorization") == "Bearer stream-token"
+    assert requests[0][1]["stream"] is True
+    assert "temperature" not in requests[0][1]
+
+
+def test_ollama_stream_omits_all_options_when_using_server_defaults(monkeypatch):
+    requests = []
+
+    def urlopen(request, timeout):
+        requests.append(json.loads(request.data.decode("utf-8")))
+        return io.BytesIO(
+            b'{"model":"model-a","message":{"content":"Ready."},"done":true}\n'
+        )
+
+    monkeypatch.setattr(ai_providers.urllib.request, "urlopen", urlopen)
+
+    assert (
+        ai_providers.generate_text_stream(
+            "ollama",
+            "http://ollama",
+            "model-a",
+            "System",
+            "User",
+            num_ctx=4096,
+            use_server_defaults=True,
+        )
+        == "Ready."
+    )
+    assert "options" not in requests[0]
+
+
+def test_context_length_metadata_is_optional_and_safe(monkeypatch):
+    def lmstudio_urlopen(request, timeout):
+        return json_response(
+            {
+                "models": [
+                    {"id": "model-a", "context_length": 16384},
+                    {"id": "model-b", "max_context_length": 8192},
+                ]
+            }
+        )
+
+    monkeypatch.setattr(ai_providers.urllib.request, "urlopen", lmstudio_urlopen)
+    models = ai_providers.list_lmstudio_models("http://lmstudio")
+    assert [model.context_length for model in models] == [16384, 8192]
+
+    def ollama_urlopen(request, timeout):
+        return json_response(
+            {
+                "model_info": {"llama.context_length": 32768},
+                "parameters": "temperature 0.7\nnum_ctx 4096",
+            }
+        )
+
+    monkeypatch.setattr(ai_providers.urllib.request, "urlopen", ollama_urlopen)
+    assert (
+        ai_providers.fetch_model_context_length(
+            "ollama",
+            "http://ollama",
+            "model",
+        )
+        == 32768
+    )
+
+    monkeypatch.setattr(
+        ai_providers.urllib.request,
+        "urlopen",
+        lambda request, timeout: json_response({"model_info": {}, "parameters": ""}),
+    )
+    assert (
+        ai_providers.fetch_model_context_length(
+            "ollama",
+            "http://ollama",
+            "model",
+        )
+        is None
+    )
+
+
+def test_openai_compatible_errors_never_expose_api_key(monkeypatch):
+    secret = "never-echo-api-key"
+
+    def urlopen(request, timeout):
+        raise http_error(request, code=401, body=secret.encode("utf-8"))
+
+    monkeypatch.setattr(ai_providers.urllib.request, "urlopen", urlopen)
+
+    with pytest.raises(RuntimeError) as error:
+        ai_providers.generate_text(
+            "openai_compatible",
+            "https://api.example.test/v1",
+            "cloud-model",
+            "",
+            "Prompt",
+            api_key=secret,
+        )
+    assert secret not in str(error.value)
+    assert secret not in repr(error.value.__cause__)
+
+    def raise_secret_error(request, timeout):
+        raise RuntimeError(secret)
+
+    monkeypatch.setattr(ai_providers.urllib.request, "urlopen", raise_secret_error)
+    with pytest.raises(RuntimeError) as error:
+        ai_providers.generate_text(
+            "openai_compatible",
+            "https://api.example.test/v1",
+            "cloud-model",
+            "",
+            "Prompt",
+            api_key=secret,
+        )
+    assert secret not in str(error.value)
+
+
+@pytest.mark.parametrize("base_url", ["localhost:1234/v1", "ftp://example.test"])
+def test_provider_base_urls_must_use_http_or_https(base_url):
+    with pytest.raises(ValueError, match="HTTP or HTTPS"):
+        ai_providers.list_openai_compatible_models(base_url)
+
+
 def test_generate_text_stream_parses_lmstudio_sse_reasoning_and_content(monkeypatch):
     chunks = [
         {

@@ -443,9 +443,10 @@ class AIRewriteDialog(wx.Dialog):
         self.cancel_button.Enable(True)
 
     def _discover_models(self):
-        self.status_text.SetValue(_("Ricerca dei modelli locali in corso..."))
+        self.status_text.SetValue(_("Ricerca dei modelli configurati in corso..."))
         lmstudio_url = self.settings.lmstudio_url
         ollama_url = self.settings.ollama_url
+        custom_base_url = self.settings.custom_base_url
 
         def worker():
             try:
@@ -453,6 +454,8 @@ class AIRewriteDialog(wx.Dialog):
                     lmstudio_url=lmstudio_url,
                     ollama_url=ollama_url,
                     timeout=2.0,
+                    custom_base_url=custom_base_url,
+                    api_key=ai_config.get_api_key()[0],
                 )
                 wx.CallAfter(self._OnModelsDiscovered, statuses, None)
             except Exception as exc:
@@ -487,7 +490,11 @@ class AIRewriteDialog(wx.Dialog):
         self.model_choice.SetItems(
             [
                 "{} — {}{}".format(
-                    "LM Studio" if provider == "lmstudio" else "Ollama",
+                    {
+                        "lmstudio": "LM Studio",
+                        "ollama": "Ollama",
+                        "openai_compatible": "OpenAI-Compatible",
+                    }.get(provider, provider),
                     model.id,
                     _(" (caricato)") if model.loaded else "",
                 )
@@ -643,10 +650,20 @@ class AIRewriteDialog(wx.Dialog):
                     system_prompt,
                     user_prompt,
                     temperature=0.7,
-                    max_tokens=REWRITE_MAX_TOKENS,
+                    max_tokens=(
+                        None
+                        if self.settings.use_server_defaults
+                        else REWRITE_MAX_TOKENS
+                    ),
                     idle_timeout=GENERATION_IDLE_TIMEOUT,
                     cancel_event=cancelled,
                     on_progress=report_progress,
+                    api_key=(
+                        ai_config.get_api_key()[0]
+                        if provider == "openai_compatible"
+                        else ""
+                    ),
+                    use_server_defaults=self.settings.use_server_defaults,
                 )
                 blocks = ai_rewrite.parse_rewritten_blocks(
                     raw_text,

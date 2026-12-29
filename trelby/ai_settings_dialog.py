@@ -15,7 +15,7 @@ def _(text):
 
 
 class AISettingsDialog(wx.Dialog):
-    def __init__(self, parent, settings_path=None):
+    def __init__(self, parent, settings_path=None, font_size=None):
         wx.Dialog.__init__(
             self,
             parent,
@@ -33,6 +33,7 @@ class AISettingsDialog(wx.Dialog):
         self._url_by_provider = {
             "lmstudio": self.settings.lmstudio_url,
             "ollama": self.settings.ollama_url,
+            "openai_compatible": self.settings.custom_base_url,
         }
         self._active_provider = self.settings.provider
         self._model_ids = []
@@ -60,27 +61,94 @@ class AISettingsDialog(wx.Dialog):
         self.provider_choice = wx.Choice(
             base_box,
             wx.ID_ANY,
-            choices=["LM Studio", "Ollama"],
+            choices=[
+                "LM Studio",
+                "Ollama",
+                _("OpenAI-Compatible (Custom / Cloud)"),
+            ],
         )
         self.provider_choice.SetSelection(
-            0 if self.settings.provider == "lmstudio" else 1
+            ("lmstudio", "ollama", "openai_compatible").index(
+                self.settings.provider
+            )
         )
         grid.Add(self.provider_choice, 1, wx.EXPAND)
 
-        grid.Add(
-            wx.StaticText(base_box, wx.ID_ANY, _("URL del server:")),
-            0,
-            wx.ALIGN_CENTER_VERTICAL,
-        )
+        self.url_label = wx.StaticText(base_box, wx.ID_ANY, _("URL del server:"))
+        grid.Add(self.url_label, 0, wx.ALIGN_CENTER_VERTICAL)
         url_sizer = wx.BoxSizer(wx.HORIZONTAL)
         self.url_entry = wx.TextCtrl(base_box, wx.ID_ANY)
-        self.url_entry.SetValue(self._url_by_provider[self.settings.provider])
+        initial_url = (
+            self.settings.custom_base_url
+            if self.settings.provider == "openai_compatible"
+            else self._url_by_provider[self.settings.provider]
+        )
+        self.url_entry.SetValue(initial_url)
         url_sizer.Add(self.url_entry, 1, wx.EXPAND)
         self.refresh_button = wx.Button(
             base_box, wx.ID_ANY, _("Aggiorna modelli")
         )
         url_sizer.Add(self.refresh_button, 0, wx.LEFT, 6)
         grid.Add(url_sizer, 1, wx.EXPAND)
+
+        self.custom_url_label = wx.StaticText(
+            base_box, wx.ID_ANY, _("Base URL (OpenAI-Compatible):")
+        )
+        grid.Add(self.custom_url_label, 0, wx.ALIGN_CENTER_VERTICAL)
+        self.custom_base_url_entry = wx.TextCtrl(base_box, wx.ID_ANY)
+        self.custom_base_url_entry.SetValue(self.settings.custom_base_url)
+        self.custom_base_url_entry.SetHint(
+            _("http://localhost:8080/v1 oppure https://openrouter.ai/api/v1")
+        )
+        grid.Add(self.custom_base_url_entry, 1, wx.EXPAND)
+
+        self.api_key_label = wx.StaticText(
+            base_box, wx.ID_ANY, _("API Key (opzionale):")
+        )
+        grid.Add(self.api_key_label, 0, wx.ALIGN_CENTER_VERTICAL)
+        api_key_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        self.api_key_entry = wx.TextCtrl(
+            base_box,
+            wx.ID_ANY,
+            style=wx.TE_PASSWORD,
+        )
+        self.api_key_entry.SetHint(
+            _("Lascia vuoto per mantenere la chiave corrente")
+        )
+        api_key_sizer.Add(self.api_key_entry, 1, wx.EXPAND)
+        self.remove_api_key_button = wx.Button(
+            base_box, wx.ID_ANY, _("Rimuovi chiave")
+        )
+        api_key_sizer.Add(self.remove_api_key_button, 0, wx.LEFT, 6)
+        grid.Add(api_key_sizer, 1, wx.EXPAND)
+
+        self.api_key_source_label = wx.StaticText(base_box, wx.ID_ANY, "")
+        grid.Add(self.api_key_source_label, 0, wx.EXPAND)
+        grid.Add((1, 1))
+        self.keyring_note_label = wx.StaticText(base_box, wx.ID_ANY, "")
+        grid.Add(self.keyring_note_label, 0, wx.EXPAND)
+        grid.Add((1, 1))
+
+        self.server_defaults_checkbox = wx.CheckBox(
+            base_box,
+            wx.ID_ANY,
+            _("Usa parametri del server (non inviare temperature / num_ctx)"),
+        )
+        self.server_defaults_checkbox.SetValue(self.settings.use_server_defaults)
+        self.server_defaults_checkbox.SetToolTip(
+            _(
+                "Lascia che il server usi i parametri già configurati per il "
+                "modello invece di sovrascriverli con temperature o num_ctx."
+            )
+        )
+        grid.Add(self.server_defaults_checkbox, 0, wx.ALIGN_CENTER_VERTICAL)
+        grid.Add((1, 1))
+
+        self.context_length_label = wx.StaticText(
+            base_box, wx.ID_ANY, _("Contesto rilevato: non dichiarato dal server")
+        )
+        grid.Add(self.context_length_label, 0, wx.EXPAND)
+        grid.Add((1, 1))
 
         grid.Add(
             wx.StaticText(base_box, wx.ID_ANY, _("Modello preferito:")),
@@ -135,6 +203,10 @@ class AISettingsDialog(wx.Dialog):
         )
         self.provider_status.SetMinSize((-1, 60))
         grid.Add(self.provider_status, 1, wx.EXPAND)
+        self._base_grid = grid
+        self._base_sizer = base_sizer
+        self._url_sizer = url_sizer
+        self._api_key_sizer = api_key_sizer
 
         base_sizer.Add(grid, 1, wx.EXPAND | wx.ALL, 8)
         root.Add(base_sizer, 0, wx.EXPAND | wx.ALL, 8)
@@ -202,12 +274,23 @@ class AISettingsDialog(wx.Dialog):
         buttons.Realize()
         root.Add(buttons, 0, wx.EXPAND | wx.ALL, 8)
 
+        self._apply_accessible_font(font_size)
         self.SetSizerAndFit(root)
         self.SetMinSize((520, -1))
 
         self.Bind(wx.EVT_CHOICE, self.OnProviderChanged, id=self.provider_choice.GetId())
         self.Bind(wx.EVT_TEXT, self.OnURLChanged, id=self.url_entry.GetId())
+        self.Bind(
+            wx.EVT_TEXT,
+            self.OnCustomURLChanged,
+            id=self.custom_base_url_entry.GetId(),
+        )
         self.Bind(wx.EVT_BUTTON, self.OnRefreshModels, id=self.refresh_button.GetId())
+        self.Bind(
+            wx.EVT_BUTTON,
+            self.OnRemoveAPIKey,
+            id=self.remove_api_key_button.GetId(),
+        )
         self.Bind(wx.EVT_BUTTON, self.OnLoadModel, id=self.load_button.GetId())
         self.Bind(wx.EVT_BUTTON, self.OnUnloadModel, id=self.unload_button.GetId())
         self.Bind(wx.EVT_COMBOBOX, self.OnModelChanged, id=self.model_combo.GetId())
@@ -225,10 +308,83 @@ class AISettingsDialog(wx.Dialog):
         self.Bind(wx.EVT_BUTTON, self.OnSave, id=self.save_button.GetId())
         self.Bind(wx.EVT_BUTTON, self.OnCancel, id=self.cancel_button.GetId())
         self.Bind(wx.EVT_CLOSE, self.OnClose)
+        self._refresh_api_key_status()
+        self._update_provider_controls()
         self.OnModelChanged()
 
     def _provider(self):
-        return "lmstudio" if self.provider_choice.GetSelection() == 0 else "ollama"
+        providers = ("lmstudio", "ollama", "openai_compatible")
+        selection = self.provider_choice.GetSelection()
+        if not 0 <= selection < len(providers):
+            return "lmstudio"
+        return providers[selection]
+
+    def _apply_accessible_font(self, font_size):
+        if (
+            isinstance(font_size, bool)
+            or not isinstance(font_size, (int, float))
+        ):
+            return
+        point_size = max(10, min(24, int(round(font_size))))
+
+        def apply_to_children(window):
+            for child in window.GetChildren():
+                font = child.GetFont()
+                font.SetPointSize(point_size)
+                child.SetFont(font)
+                apply_to_children(child)
+
+        apply_to_children(self)
+
+    def _update_provider_controls(self):
+        custom = self._provider() == "openai_compatible"
+        self._base_grid.Show(self.url_label, not custom)
+        self._base_grid.Show(self._url_sizer, not custom)
+        self._base_grid.Show(self.custom_url_label, custom)
+        self._base_grid.Show(self.custom_base_url_entry, custom)
+        self._base_grid.Show(self.api_key_label, custom)
+        self._base_grid.Show(self._api_key_sizer, custom)
+        self._base_grid.Show(self.api_key_source_label, custom)
+        self._base_grid.Show(self.keyring_note_label, custom)
+        self._base_grid.Show(self.server_defaults_checkbox, True)
+        self._base_grid.Show(self.context_length_label, True)
+        self.url_entry.Enable(not custom)
+        self.custom_base_url_entry.Enable(custom)
+        self.api_key_entry.Enable(custom)
+        self.remove_api_key_button.Enable(
+            custom and ai_config.is_keyring_available()
+        )
+        self.load_button.Enable(not custom and not self._busy)
+        self.unload_button.Enable(not custom and not self._busy)
+        self._base_grid.Layout()
+        self._base_sizer.Layout()
+        self.Layout()
+        self.Fit()
+
+    def _refresh_api_key_status(self, message=None):
+        _api_key, source = ai_config.get_api_key()
+        if source == "env":
+            label = _("Chiave letta dalla variabile TRELBY_AI_API_KEY")
+        elif source == "keyring":
+            label = _("Chiave salvata nel portachiavi di sistema")
+        else:
+            label = _("Nessuna chiave salvata")
+        self.api_key_source_label.SetLabel(label)
+
+        if message:
+            note = message
+        elif not ai_config.is_keyring_available():
+            note = _(
+                "Salvataggio nel portachiavi non disponibile. Esegui "
+                "pip install keyring oppure usa TRELBY_AI_API_KEY."
+            )
+        else:
+            note = ""
+        self.keyring_note_label.SetLabel(note)
+        self.remove_api_key_button.Enable(
+            self._provider() == "openai_compatible"
+            and ai_config.is_keyring_available()
+        )
 
     def _selected_model(self):
         selection = self.model_combo.GetSelection()
@@ -237,7 +393,11 @@ class AISettingsDialog(wx.Dialog):
         return self._model_ids[selection]
 
     def _update_model_buttons(self):
-        enabled = not self._busy and bool(self._selected_model())
+        enabled = (
+            not self._busy
+            and self._provider() != "openai_compatible"
+            and bool(self._selected_model())
+        )
         self.load_button.Enable(enabled)
         self.unload_button.Enable(enabled)
 
@@ -253,21 +413,60 @@ class AISettingsDialog(wx.Dialog):
 
     def OnProviderChanged(self, event=None):
         previous_provider = getattr(self, "_active_provider", self._provider())
-        if hasattr(self, "url_entry"):
+        if previous_provider == "openai_compatible":
+            self._url_by_provider[previous_provider] = (
+                self.custom_base_url_entry.GetValue().strip()
+            )
+        elif hasattr(self, "url_entry"):
             self._url_by_provider[previous_provider] = self.url_entry.GetValue().strip()
         self._active_provider = self._provider()
-        self.url_entry.SetValue(self._url_by_provider[self._active_provider])
+        if self._active_provider == "openai_compatible":
+            self.custom_base_url_entry.SetValue(
+                self._url_by_provider[self._active_provider]
+            )
+        else:
+            self.url_entry.SetValue(self._url_by_provider[self._active_provider])
         self._model_ids = []
         self._models_by_id = {}
         self.model_combo.SetItems([])
+        self.context_length_label.SetLabel(
+            _("Contesto rilevato: non dichiarato dal server")
+        )
         self._update_model_buttons()
+        self._update_provider_controls()
         self.provider_status.SetValue("")
 
     def OnURLChanged(self, event=None):
-        self._url_by_provider[self._provider()] = self.url_entry.GetValue().strip()
+        provider = self._provider()
+        if provider != "openai_compatible":
+            self._url_by_provider[provider] = self.url_entry.GetValue().strip()
+
+    def OnCustomURLChanged(self, event=None):
+        if self._provider() == "openai_compatible":
+            self._url_by_provider["openai_compatible"] = (
+                self.custom_base_url_entry.GetValue().strip()
+            )
+
+    def OnRemoveAPIKey(self, event=None):
+        if not ai_config.delete_api_key():
+            self._refresh_api_key_status(
+                _(
+                    "Impossibile rimuovere la chiave dal portachiavi. "
+                    "Controlla il backend keyring."
+                )
+            )
+            return
+        self.api_key_entry.Clear()
+        self._refresh_api_key_status()
 
     def OnModelChanged(self, event=None):
         self._update_model_buttons()
+        model = self._models_by_id.get(self._selected_model())
+        self.context_length_label.SetLabel(
+            _("Contesto rilevato: {} token").format(model.context_length)
+            if model and model.context_length
+            else _("Contesto rilevato: non dichiarato dal server")
+        )
 
     def OnMCPSettingsChanged(self, event=None):
         self._update_mcp_url()
@@ -281,20 +480,78 @@ class AISettingsDialog(wx.Dialog):
             return
 
         provider = self._provider()
-        current_url = self.url_entry.GetValue().strip()
+        current_url = (
+            self.custom_base_url_entry.GetValue().strip()
+            if provider == "openai_compatible"
+            else self.url_entry.GetValue().strip()
+        )
+        if provider == "openai_compatible" and not current_url:
+            self.provider_status.SetValue(_("Inserisci una Base URL valida."))
+            return
         urls = dict(self._url_by_provider)
         urls[provider] = current_url
         selected_model = self._selected_model() or self.settings.model_id
+        entered_api_key = self.api_key_entry.GetValue()
         self._set_busy(True)
         self.provider_status.SetValue(_("Ricerca dei modelli in corso..."))
 
         def worker():
             try:
+                api_key = entered_api_key
+                if provider == "openai_compatible" and not api_key:
+                    api_key = ai_config.get_api_key()[0]
                 statuses = ai_providers.discover_providers(
                     lmstudio_url=urls["lmstudio"],
                     ollama_url=urls["ollama"],
                     timeout=2.0,
+                    custom_base_url=(
+                        current_url if provider == "openai_compatible" else ""
+                    ),
+                    api_key=api_key,
                 )
+                provider_status = next(
+                    (
+                        item
+                        for item in statuses
+                        if item.provider == provider and item.reachable
+                    ),
+                    None,
+                )
+                target_model_id = selected_model
+                if (
+                    provider_status
+                    and not any(
+                        model.id == target_model_id
+                        for model in provider_status.models
+                    )
+                    and provider_status.models
+                ):
+                    target_model_id = provider_status.models[0].id
+                selected_model_info = (
+                    next(
+                        (
+                            model
+                            for model in provider_status.models
+                            if model.id == target_model_id
+                        ),
+                        None,
+                    )
+                    if provider_status
+                    else None
+                )
+                context_length = (
+                    selected_model_info.context_length
+                    if selected_model_info
+                    else None
+                )
+                if target_model_id and context_length is None:
+                    context_length = ai_providers.fetch_model_context_length(
+                        provider,
+                        current_url,
+                        target_model_id,
+                        api_key=api_key,
+                        timeout=2.0,
+                    )
                 wx.CallAfter(
                     self._OnDiscoveryComplete,
                     statuses,
@@ -302,6 +559,7 @@ class AISettingsDialog(wx.Dialog):
                     provider,
                     current_url,
                     selected_model,
+                    context_length,
                 )
             except Exception as exc:
                 wx.CallAfter(
@@ -311,12 +569,19 @@ class AISettingsDialog(wx.Dialog):
                     provider,
                     current_url,
                     selected_model,
+                    None,
                 )
 
         threading.Thread(target=worker, daemon=True).start()
 
     def _OnDiscoveryComplete(
-        self, statuses, error, provider, base_url, selected_model
+        self,
+        statuses,
+        error,
+        provider,
+        base_url,
+        selected_model,
+        context_length=None,
     ):
         if self._closing:
             return
@@ -324,6 +589,9 @@ class AISettingsDialog(wx.Dialog):
         if error:
             self.provider_status.SetValue(
                 _("Impossibile aggiornare i modelli: {}").format(error)
+            )
+            self.context_length_label.SetLabel(
+                _("Contesto rilevato: non dichiarato dal server")
             )
             return
 
@@ -334,6 +602,9 @@ class AISettingsDialog(wx.Dialog):
             self._model_ids = []
             self._models_by_id = {}
             self.model_combo.SetItems([])
+            self.context_length_label.SetLabel(
+                _("Contesto rilevato: non dichiarato dal server")
+            )
             self._update_model_buttons()
             return
 
@@ -353,6 +624,11 @@ class AISettingsDialog(wx.Dialog):
                 len(status.models), base_url
             )
         )
+        self.context_length_label.SetLabel(
+            _("Contesto rilevato: {} token").format(context_length)
+            if context_length
+            else _("Contesto rilevato: non dichiarato dal server")
+        )
         self._update_model_buttons()
 
     def OnLoadModel(self, event=None):
@@ -365,6 +641,8 @@ class AISettingsDialog(wx.Dialog):
         if self._busy:
             return
         provider = self._provider()
+        if provider == "openai_compatible":
+            return
         base_url = self.url_entry.GetValue().strip()
         model_id = self._selected_model()
         if not model_id:
@@ -417,7 +695,12 @@ class AISettingsDialog(wx.Dialog):
 
     def _settings_from_controls(self):
         provider = self._provider()
-        self._url_by_provider[provider] = self.url_entry.GetValue().strip()
+        if provider == "openai_compatible":
+            self._url_by_provider[provider] = (
+                self.custom_base_url_entry.GetValue().strip()
+            )
+        else:
+            self._url_by_provider[provider] = self.url_entry.GetValue().strip()
         return ai_config.AISettings(
             enabled=self.enabled_checkbox.IsChecked(),
             provider=provider,
@@ -430,11 +713,20 @@ class AISettingsDialog(wx.Dialog):
             mcp_enabled=self.mcp_enabled_checkbox.IsChecked(),
             mcp_host=self.mcp_host_entry.GetValue().strip(),
             mcp_port=self.mcp_port_entry.GetValue(),
+            custom_base_url=self._url_by_provider["openai_compatible"],
+            use_server_defaults=self.server_defaults_checkbox.IsChecked(),
         )
 
     def OnSave(self, event=None):
+        keyring_warning = None
         try:
             settings = self._settings_from_controls()
+            entered_api_key = self.api_key_entry.GetValue()
+            if entered_api_key:
+                saved, message = ai_config.set_api_key(entered_api_key)
+                self.api_key_entry.Clear()
+                if not saved:
+                    keyring_warning = message
             ai_config.save_ai_settings(settings, self.settings_path)
         except (OSError, ValueError) as exc:
             wx.MessageBox(
@@ -445,6 +737,14 @@ class AISettingsDialog(wx.Dialog):
             )
             return
         self.settings = settings
+        self._refresh_api_key_status(keyring_warning)
+        if keyring_warning:
+            wx.MessageBox(
+                keyring_warning,
+                _("Chiave API non salvata"),
+                wx.OK | wx.ICON_WARNING,
+                self,
+            )
         self._closing = True
         self.EndModal(wx.ID_OK)
 

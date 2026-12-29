@@ -377,7 +377,15 @@ def test_rewrite_dialog_applies_clamped_font_to_text_fields():
     assert dialog.status_text.min_size == (-1, 110)
 
 
-def test_rewrite_dialog_requests_reasoning_token_budget(monkeypatch):
+@pytest.mark.parametrize(
+    ("use_server_defaults", "expected_max_tokens"),
+    [(False, 1536), (True, None)],
+)
+def test_rewrite_dialog_requests_reasoning_token_budget(
+    monkeypatch,
+    use_server_defaults,
+    expected_max_tokens,
+):
     requests = []
 
     class Widget:
@@ -434,6 +442,7 @@ def test_rewrite_dialog_requests_reasoning_token_budget(monkeypatch):
         ),
         selected_lines=[{"type": "DIALOGUE", "text": "Original line."}],
         original_blocks=[{"type": "DIALOGUE", "text": "Original line."}],
+        settings=SimpleNamespace(use_server_defaults=use_server_defaults),
         context_budget={"max_lines": 10, "sample_limit": 0},
         character_samples=[],
         scene_header=None,
@@ -462,7 +471,7 @@ def test_rewrite_dialog_requests_reasoning_token_budget(monkeypatch):
 
     AIRewriteDialog.OnGenerate(dialog)
 
-    assert requests[0]["max_tokens"] == 1536
+    assert requests[0]["max_tokens"] == expected_max_tokens
     assert requests[0]["temperature"] == 0.7
     assert requests[0]["idle_timeout"] == ai_rewrite_dialog.GENERATION_IDLE_TIMEOUT
     assert requests[0]["cancel_event"].is_set() is False
