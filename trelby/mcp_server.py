@@ -6,6 +6,8 @@ import logging
 import queue
 import threading
 
+import trelby.ai_context as ai_context
+
 try:
     from mcp.server.fastmcp import FastMCP
 except ImportError:
@@ -69,26 +71,6 @@ def run_on_main_thread(fn):
     return value
 
 
-def _line_type_ids():
-    import trelby.screenplay as screenplay
-
-    return {
-        "SCENE": screenplay.SCENE,
-        "ACTION": screenplay.ACTION,
-        "CHARACTER": screenplay.CHARACTER,
-        "DIALOGUE": screenplay.DIALOGUE,
-        "PAREN": screenplay.PAREN,
-        "TRANSITION": screenplay.TRANSITION,
-        "SHOT": screenplay.SHOT,
-        "NOTE": screenplay.NOTE,
-        "ACTBREAK": screenplay.ACTBREAK,
-    }
-
-
-def _line_type_names():
-    return {line_type: name for name, line_type in _line_type_ids().items()}
-
-
 def _script_context(sp, lines_before):
     if type(lines_before) is not int or lines_before < 0:
         raise ValueError("lines_before must be a non-negative integer.")
@@ -100,7 +82,7 @@ def _script_context(sp, lines_before):
     if not lines or not 0 <= cursor_line < len(lines):
         raise RuntimeError("The active screenplay has an invalid cursor line.")
 
-    type_names = _line_type_names()
+    type_names = ai_context.line_type_names()
     current_scene = None
     for index in range(cursor_line, -1, -1):
         if lines[index].lt == screenplay.SCENE:
@@ -131,7 +113,7 @@ def _make_lines(blocks):
     import trelby.screenplay as screenplay
     from trelby.line import Line
 
-    line_types = _line_type_ids()
+    line_types = ai_context.line_type_ids()
     result = []
 
     for index, block in enumerate(blocks):
@@ -168,6 +150,11 @@ def _insert_script_blocks(sp, blocks):
     return {"blocks_inserted": len(lines), "cursor_line": sp.line}
 
 
+def _get_selection_context(sp, lines_before=10, lines_after=10):
+    """Get selection and context information for the active screenplay."""
+    return ai_context.get_selection_context(sp, lines_before, lines_after)
+
+
 class MCPServer:
     def __init__(self, frame, port):
         if not MCP_AVAILABLE:
@@ -181,6 +168,7 @@ class MCPServer:
         self.mcp.tool()(self.get_characters)
         self.mcp.tool()(self.get_script_context)
         self.mcp.tool()(self.insert_script_blocks)
+        self.mcp.tool()(self.get_selection_context)
 
         self._thread = None
         self._loop = None
@@ -206,6 +194,16 @@ class MCPServer:
             lambda: _script_context(
                 self.frame.panel.ctrl.sp,
                 lines_before,
+            )
+        )
+
+    def get_selection_context(self, lines_before: int = 10, lines_after: int = 10):
+        """Get selection and context information for the active screenplay."""
+        return run_on_main_thread(
+            lambda: _get_selection_context(
+                self.frame.panel.ctrl.sp,
+                lines_before,
+                lines_after,
             )
         )
 

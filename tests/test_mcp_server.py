@@ -5,6 +5,7 @@ from unittest.mock import Mock
 import pytest
 
 import tests.u as u
+import trelby.ai_context as ai_context
 import trelby.mcp_server as mcp_server
 import trelby.screenplay as screenplay
 from trelby.line import Line
@@ -117,3 +118,146 @@ def test_mcp_tools_use_active_screenplay_and_refresh_editor(
     assert result["blocks_inserted"] == 1
     ctrl.makeLineVisible.assert_called_once_with(sp.line)
     ctrl.updateScreen.assert_called_once_with()
+
+
+def test_selection_context_returns_partial_multiline_selection_and_clamps_context(
+    screenplay_fixture,
+):
+    sp = screenplay_fixture
+    sp.lines = [
+        Line(screenplay.LB_LAST, screenplay.SCENE, "INT. FIRST - NIGHT"),
+        Line(screenplay.LB_LAST, screenplay.ACTION, "alpha"),
+        Line(screenplay.LB_LAST, screenplay.SCENE, "INT. SECOND - DAY"),
+        Line(screenplay.LB_LAST, screenplay.DIALOGUE, "bravo"),
+        Line(screenplay.LB_LAST, screenplay.ACTION, "after"),
+    ]
+    sp.setMark(1, 2)
+    sp.line, sp.column = 3, 2
+
+    context = ai_context.get_selection_context(sp, lines_before=10, lines_after=10)
+
+    assert context == {
+        "current_scene": "INT. FIRST - NIGHT",
+        "cursor_line": 3,
+        "selection": {
+            "start_line": 1,
+            "end_line": 3,
+            "lines": [
+                {"index": 1, "type": "ACTION", "text": "pha"},
+                {"index": 2, "type": "SCENE", "text": "INT. SECOND - DAY"},
+                {"index": 3, "type": "DIALOGUE", "text": "bra"},
+            ],
+        },
+        "context_before": [
+            {"index": 0, "type": "SCENE", "text": "INT. FIRST - NIGHT"}
+        ],
+        "context_after": [{"index": 4, "type": "ACTION", "text": "after"}],
+    }
+
+
+def test_selection_context_without_selection_and_empty_screenplay(
+    screenplay_fixture,
+):
+    sp = screenplay_fixture
+    sp.lines = [Line(screenplay.LB_LAST, screenplay.SCENE, "")]
+    sp.line = 0
+    sp.column = 0
+    sp.clearMark()
+
+    assert ai_context.get_selection_context(sp) == {
+        "current_scene": "",
+        "cursor_line": 0,
+        "selection": None,
+        "context_before": [],
+        "context_after": [],
+    }
+
+    sp.setMark(0, 0)
+    assert ai_context.get_selection_context(sp)["selection"] is None
+
+    sp.lines = []
+    with pytest.raises(RuntimeError, match="invalid cursor line"):
+        ai_context.get_selection_context(sp)
+
+
+@pytest.mark.parametrize(
+    ("parameter", "value"),
+    [
+        ("lines_before", True),
+        ("lines_before", False),
+        ("lines_before", 1.5),
+        ("lines_before", "1"),
+        ("lines_before", -1),
+        ("lines_after", True),
+        ("lines_after", False),
+        ("lines_after", 1.5),
+        ("lines_after", "1"),
+        ("lines_after", -1),
+    ],
+)
+def test_selection_context_rejects_invalid_line_counts(
+    screenplay_fixture, parameter, value
+):
+    with pytest.raises(ValueError):
+        ai_context.get_selection_context(screenplay_fixture, **{parameter: value})
+
+
+def test_selection_context_is_read_only_and_mcp_tool_uses_main_thread(
+    screenplay_fixture, monkeypatch
+):
+    sp = screenplay_fixture
+    sp.lines = [
+        Line(screenplay.LB_LAST, screenplay.SCENE, "INT. ROOM - NIGHT"),
+        Line(screenplay.LB_LAST, screenplay.ACTION, "A door opens."),
+    ]
+    sp.setMark(1, 0)
+    sp.line, sp.column = 1, 4
+    before_lines = [(line.lb, line.lt, line.text) for line in sp.lines]
+    before_cursor = (sp.line, sp.column)
+    before_mark = (sp.mark.line, sp.mark.column)
+    before_undo = (sp.firstUndo, sp.lastUndo, sp.currentUndo, sp.undoMemoryUsed)
+    selected_as_cd_calls = []
+    original_get_selected_as_cd = sp.getSelectedAsCD
+
+    def get_selected_as_cd(do_delete):
+        selected_as_cd_calls.append(do_delete)
+        return original_get_selected_as_cd(do_delete)
+
+    monkeypatch.setattr(sp, "getSelectedAsCD", get_selected_as_cd)
+
+    registered_tools = []
+
+    class FakeFastMCP:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def tool(self):
+            return lambda function: registered_tools.append(function)
+
+    monkeypatch.setattr(mcp_server, "FastMCP", FakeFastMCP)
+    monkeypatch.setattr(mcp_server, "MCP_AVAILABLE", True)
+    main_thread_calls = []
+
+    def run_on_main_thread(function):
+        main_thread_calls.append(function)
+        return function()
+
+    monkeypatch.setattr(mcp_server, "run_on_main_thread", run_on_main_thread)
+    ctrl = SimpleNamespace(sp=sp)
+    server = mcp_server.MCPServer(
+        SimpleNamespace(panel=SimpleNamespace(ctrl=ctrl)),
+        8765,
+    )
+
+    context = server.get_selection_context()
+
+    assert registered_tools[-1] == server.get_selection_context
+    assert len(main_thread_calls) == 1
+    assert selected_as_cd_calls == [False]
+    assert context["selection"]["lines"] == [
+        {"index": 1, "type": "ACTION", "text": "A doo"}
+    ]
+    assert [(line.lb, line.lt, line.text) for line in sp.lines] == before_lines
+    assert (sp.line, sp.column) == before_cursor
+    assert (sp.mark.line, sp.mark.column) == before_mark
+    assert (sp.firstUndo, sp.lastUndo, sp.currentUndo, sp.undoMemoryUsed) == before_undo
