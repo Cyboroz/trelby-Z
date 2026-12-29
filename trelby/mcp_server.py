@@ -7,7 +7,7 @@ import queue
 import threading
 
 import trelby.ai_context as ai_context
-import trelby.undo as undo
+import trelby.ai_metadata as ai_metadata
 
 try:
     from mcp.server.fastmcp import FastMCP
@@ -167,6 +167,8 @@ def _replace_selection_blocks(sp, blocks):
         raise ValueError("The active screenplay selection is invalid.")
 
     replaced_lines = marked_lines[1] - marked_lines[0] + 1
+    import trelby.undo as undo
+
     replacement_undo = undo.AnyDifference(sp)
     original_mark = sp.mark
     original_has_changed = sp.hasChanged
@@ -200,6 +202,58 @@ def _get_selection_context(sp, lines_before=10, lines_after=10):
     return ai_context.get_selection_context(sp, lines_before, lines_after)
 
 
+def _get_metadata_script_path(ctrl):
+    script_path = getattr(ctrl, "fileName", None)
+    if not script_path or (
+        isinstance(script_path, str) and not script_path.strip()
+    ):
+        raise ValueError(
+            "Save the screenplay as a .trelby file before using story metadata."
+        )
+    return script_path
+
+
+def _update_story_metadata(script_path, section, key, data):
+    if not isinstance(section, str) or section not in (
+        "scenes",
+        "characters",
+        "notes",
+    ):
+        raise ValueError("section must be 'scenes', 'characters', or 'notes'.")
+    if not isinstance(key, str) or not key.strip():
+        raise ValueError("key must be a non-empty string.")
+    if not isinstance(data, dict):
+        raise ValueError("data must be a JSON object.")
+
+    if section == "scenes":
+        allowed_fields = {"summary", "notes"}
+        if set(data) - allowed_fields:
+            raise ValueError("Scene metadata supports only summary and notes.")
+        return ai_metadata.update_scene_metadata(script_path, key, **data)
+
+    if section == "characters":
+        allowed_fields = {"bio", "voice_notes", "traits"}
+        if set(data) - allowed_fields:
+            raise ValueError(
+                "Character metadata supports only bio, voice_notes, and traits."
+            )
+        return ai_metadata.update_character_metadata(script_path, key, **data)
+
+    note_key = key.strip()
+    metadata = ai_metadata.load_metadata(script_path)
+    existing = metadata["notes"].get(note_key)
+    if note_key in metadata["notes"] and not isinstance(existing, dict):
+        raise ValueError(
+            "Metadata note {!r} must be a JSON object.".format(note_key)
+        )
+    updated = dict(existing or {})
+    updated.update(data)
+    if data:
+        metadata["notes"][note_key] = updated
+        ai_metadata.save_metadata(script_path, metadata)
+    return updated
+
+
 class MCPServer:
     def __init__(self, frame, port):
         if not MCP_AVAILABLE:
@@ -216,6 +270,8 @@ class MCPServer:
         self.mcp.tool()(self.get_character_samples)
         self.mcp.tool()(self.get_scene_context)
         self.mcp.tool()(self.replace_selection_blocks)
+        self.mcp.tool()(self.get_story_metadata)
+        self.mcp.tool()(self.update_story_metadata)
         self.mcp.tool()(self.get_selection_context)
 
         self._thread = None
@@ -284,6 +340,25 @@ class MCPServer:
             return result
 
         return run_on_main_thread(replace)
+
+    def get_story_metadata(self):
+        """Read AI metadata stored beside the active screenplay."""
+        return run_on_main_thread(
+            lambda: ai_metadata.load_metadata(
+                _get_metadata_script_path(self.frame.panel.ctrl)
+            )
+        )
+
+    def update_story_metadata(self, section: str, key: str, data: dict):
+        """Update an AI metadata entry beside the active screenplay."""
+        return run_on_main_thread(
+            lambda: _update_story_metadata(
+                _get_metadata_script_path(self.frame.panel.ctrl),
+                section,
+                key,
+                data,
+            )
+        )
 
     def insert_script_blocks(self, blocks: list[dict[str, str]]):
         def insert():
