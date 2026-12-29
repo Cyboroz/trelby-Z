@@ -261,3 +261,161 @@ def test_selection_context_is_read_only_and_mcp_tool_uses_main_thread(
     assert (sp.line, sp.column) == before_cursor
     assert (sp.mark.line, sp.mark.column) == before_mark
     assert (sp.firstUndo, sp.lastUndo, sp.currentUndo, sp.undoMemoryUsed) == before_undo
+
+
+def test_character_samples_returns_limited_multiline_speeches(screenplay_fixture):
+    sp = screenplay_fixture
+    sp.lines = [
+        Line(screenplay.LB_LAST, screenplay.SCENE, "INT. KITCHEN - NIGHT"),
+        Line(screenplay.LB_LAST, screenplay.CHARACTER, "MAYA"),
+        Line(screenplay.LB_LAST, screenplay.DIALOGUE, "We should leave."),
+        Line(screenplay.LB_LAST, screenplay.PAREN, "(quietly)"),
+        Line(screenplay.LB_LAST, screenplay.DIALOGUE, "Now."),
+        Line(screenplay.LB_LAST, screenplay.ACTION, "She grabs her coat."),
+        Line(screenplay.LB_LAST, screenplay.SCENE, "EXT. STREET - NIGHT"),
+        Line(screenplay.LB_LAST, screenplay.CHARACTER, "MAYA"),
+        Line(screenplay.LB_LAST, screenplay.DIALOGUE, "Did you hear that?"),
+        Line(screenplay.LB_LAST, screenplay.CHARACTER, "JON"),
+        Line(screenplay.LB_LAST, screenplay.DIALOGUE, "No."),
+        Line(screenplay.LB_LAST, screenplay.CHARACTER, "MAYA"),
+        Line(screenplay.LB_LAST, screenplay.DIALOGUE, "Then keep moving."),
+    ]
+
+    result = ai_context.get_character_samples(sp, "Maya", limit=2)
+
+    assert result == {
+        "character": "Maya",
+        "total_found": 3,
+        "returned": 2,
+        "samples": [
+            {
+                "index": 1,
+                "scene": "INT. KITCHEN - NIGHT",
+                "lines": [
+                    {"index": 2, "type": "DIALOGUE", "text": "We should leave."},
+                    {"index": 3, "type": "PAREN", "text": "(quietly)"},
+                    {"index": 4, "type": "DIALOGUE", "text": "Now."},
+                ],
+            },
+            {
+                "index": 7,
+                "scene": "EXT. STREET - NIGHT",
+                "lines": [
+                    {
+                        "index": 8,
+                        "type": "DIALOGUE",
+                        "text": "Did you hear that?",
+                    }
+                ],
+            },
+        ],
+    }
+
+
+def test_character_samples_matches_case_and_common_parenthetical_extensions(
+    screenplay_fixture,
+):
+    sp = screenplay_fixture
+    sp.lines = [
+        Line(screenplay.LB_LAST, screenplay.CHARACTER, "ALEX (V.O.)"),
+        Line(screenplay.LB_LAST, screenplay.DIALOGUE, "I can hear you."),
+        Line(screenplay.LB_LAST, screenplay.CHARACTER, "Alex (CONT'D)"),
+        Line(screenplay.LB_LAST, screenplay.PAREN, "(into phone)"),
+        Line(screenplay.LB_LAST, screenplay.DIALOGUE, "Stay where you are."),
+    ]
+
+    result = ai_context.get_character_samples(sp, "  alex  ")
+
+    assert result["total_found"] == 2
+    assert result["returned"] == 2
+    assert [sample["index"] for sample in result["samples"]] == [0, 2]
+    assert result["samples"][1]["lines"] == [
+        {"index": 3, "type": "PAREN", "text": "(into phone)"},
+        {"index": 4, "type": "DIALOGUE", "text": "Stay where you are."},
+    ]
+
+
+def test_character_samples_returns_empty_for_unknown_character(screenplay_fixture):
+    screenplay_fixture.lines = [
+        Line(screenplay.LB_LAST, screenplay.CHARACTER, "MAYA"),
+        Line(screenplay.LB_LAST, screenplay.DIALOGUE, "Hello."),
+    ]
+
+    assert ai_context.get_character_samples(screenplay_fixture, "JON") == {
+        "character": "JON",
+        "total_found": 0,
+        "returned": 0,
+        "samples": [],
+    }
+
+
+@pytest.mark.parametrize(
+    ("character_name", "limit"),
+    [
+        ("", 1),
+        (" \t ", 1),
+        (None, 1),
+        (12, 1),
+        ("MAYA", 0),
+        ("MAYA", -1),
+        ("MAYA", True),
+        ("MAYA", False),
+        ("MAYA", 1.5),
+        ("MAYA", "1"),
+    ],
+)
+def test_character_samples_rejects_invalid_parameters(
+    screenplay_fixture, character_name, limit
+):
+    with pytest.raises(ValueError):
+        ai_context.get_character_samples(screenplay_fixture, character_name, limit)
+
+
+def test_character_samples_is_read_only_and_mcp_tool_uses_main_thread(
+    screenplay_fixture, monkeypatch
+):
+    sp = screenplay_fixture
+    sp.lines = [
+        Line(screenplay.LB_LAST, screenplay.SCENE, "INT. ROOM - NIGHT"),
+        Line(screenplay.LB_LAST, screenplay.CHARACTER, "MAYA"),
+        Line(screenplay.LB_LAST, screenplay.DIALOGUE, "I'm fine."),
+    ]
+    sp.line, sp.column = 2, 3
+    sp.setMark(1, 0)
+    before_lines = [(line.lb, line.lt, line.text) for line in sp.lines]
+    before_cursor = (sp.line, sp.column)
+    before_mark = (sp.mark.line, sp.mark.column)
+    before_undo = (sp.firstUndo, sp.lastUndo, sp.currentUndo, sp.undoMemoryUsed)
+
+    registered_tools = []
+
+    class FakeFastMCP:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def tool(self):
+            return lambda function: registered_tools.append(function)
+
+    monkeypatch.setattr(mcp_server, "FastMCP", FakeFastMCP)
+    monkeypatch.setattr(mcp_server, "MCP_AVAILABLE", True)
+    main_thread_calls = []
+
+    def run_on_main_thread(function):
+        main_thread_calls.append(function)
+        return function()
+
+    monkeypatch.setattr(mcp_server, "run_on_main_thread", run_on_main_thread)
+    server = mcp_server.MCPServer(
+        SimpleNamespace(panel=SimpleNamespace(ctrl=SimpleNamespace(sp=sp))),
+        8765,
+    )
+
+    result = server.get_character_samples("MAYA", limit=1)
+
+    assert server.get_character_samples in registered_tools
+    assert len(main_thread_calls) == 1
+    assert result["returned"] == 1
+    assert [(line.lb, line.lt, line.text) for line in sp.lines] == before_lines
+    assert (sp.line, sp.column) == before_cursor
+    assert (sp.mark.line, sp.mark.column) == before_mark
+    assert (sp.firstUndo, sp.lastUndo, sp.currentUndo, sp.undoMemoryUsed) == before_undo

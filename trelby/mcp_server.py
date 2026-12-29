@@ -168,6 +168,7 @@ class MCPServer:
         self.mcp.tool()(self.get_characters)
         self.mcp.tool()(self.get_script_context)
         self.mcp.tool()(self.insert_script_blocks)
+        self.mcp.tool()(self.get_character_samples)
         self.mcp.tool()(self.get_selection_context)
 
         self._thread = None
@@ -204,6 +205,16 @@ class MCPServer:
                 self.frame.panel.ctrl.sp,
                 lines_before,
                 lines_after,
+            )
+        )
+
+    def get_character_samples(self, character_name: str, limit: int = 15):
+        """Return dialogue samples for a character in the active screenplay."""
+        return run_on_main_thread(
+            lambda: ai_context.get_character_samples(
+                self.frame.panel.ctrl.sp,
+                character_name,
+                limit,
             )
         )
 
