@@ -46,6 +46,61 @@ def test_build_rewrite_prompts_is_compact_and_includes_optional_context():
     assert "history" not in system_prompt + user_prompt.casefold()
 
 
+def test_unwrap_block_lines_joins_wrapped_dialogue_and_prompt_text():
+    wrapped_dialogue = [
+        {"type": "DIALOGUE", "text": "I never"},
+        {"type": "DIALOGUE", "text": "said it"},
+        {"type": "DIALOGUE", "text": "was safe"},
+        {"type": "DIALOGUE", "text": "for you."},
+    ]
+
+    blocks = ai_rewrite.unwrap_block_lines(wrapped_dialogue)
+    _, user_prompt = ai_rewrite.build_rewrite_prompts(
+        wrapped_dialogue,
+        "Make it sharper.",
+    )
+
+    assert blocks == [
+        {"type": "DIALOGUE", "text": "I never said it was safe for you."}
+    ]
+    assert "I never said it was safe for you." in user_prompt
+    assert "I never\nsaid it" not in user_prompt
+
+
+def test_multi_block_prompt_and_parser_preserve_screenplay_types():
+    original_blocks = [
+        {"type": "CHARACTER", "text": "MARA"},
+        {"type": "DIALOGUE", "text": "We leave at dawn."},
+        {"type": "CHARACTER", "text": "JASON"},
+        {"type": "DIALOGUE", "text": "Then I'll be ready."},
+    ]
+    _, user_prompt = ai_rewrite.build_rewrite_prompts(
+        original_blocks,
+        "Make the exchange more tense.",
+    )
+
+    rewritten = (
+        "[CHARACTER]\nMARA\n"
+        "[DIALOGUE]\nWe leave before dawn.\n"
+        "[CHARACTER]\nJASON\n"
+        "[DIALOGUE]\nI'll be ready."
+    )
+    blocks = ai_rewrite.parse_rewritten_blocks(
+        rewritten,
+        "ACTION",
+        original_blocks=original_blocks,
+    )
+
+    assert "[CHARACTER]\nMARA" in user_prompt
+    assert "[DIALOGUE]\nWe leave at dawn." in user_prompt
+    assert blocks == [
+        {"type": "CHARACTER", "text": "MARA"},
+        {"type": "DIALOGUE", "text": "We leave before dawn."},
+        {"type": "CHARACTER", "text": "JASON"},
+        {"type": "DIALOGUE", "text": "I'll be ready."},
+    ]
+
+
 def test_summarize_rewrite_context_reports_only_included_context():
     samples = [
         {
@@ -378,6 +433,7 @@ def test_rewrite_dialog_requests_reasoning_token_budget(monkeypatch):
             SimpleNamespace(id="reasoning-model"),
         ),
         selected_lines=[{"type": "DIALOGUE", "text": "Original line."}],
+        original_blocks=[{"type": "DIALOGUE", "text": "Original line."}],
         context_budget={"max_lines": 10, "sample_limit": 0},
         character_samples=[],
         scene_header=None,

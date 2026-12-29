@@ -14,6 +14,7 @@ import wx.svg
 import trelby
 import trelby.ai_config as ai_config
 import trelby.ai_context as ai_context
+import trelby.ai_rewrite as ai_rewrite
 import trelby.ai_rewrite_dialog as ai_rewrite_dialog
 import trelby.ai_settings_dialog as ai_settings_dialog
 import trelby.charmapdlg as charmapdlg
@@ -1101,7 +1102,8 @@ class MyFrame(wx.Frame):
 
         default_line_type = selected_lines[0]["type"]
         context_budget = ai_config.get_context_budget(settings.context_profile)
-        if len(selected_lines) > context_budget["max_lines"]:
+        logical_blocks = ai_rewrite.unwrap_block_lines(selected_lines)
+        if len(logical_blocks) > context_budget["max_lines"]:
             restore_auto_selection()
             wx.MessageBox(
                 _(

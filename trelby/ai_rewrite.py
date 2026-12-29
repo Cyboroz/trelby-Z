@@ -4,7 +4,8 @@ _SYSTEM_PROMPT = (
     "Rewrite only delimited text per instruction; context is reference. "
     "Preserve meaning and screenplay voice. Output only the rewrite, without "
     "explanation or Markdown. Do not repeat labels (Scene: or Character voice "
-    "samples:), delimiters, or instruction."
+    "samples:), delimiters, or instruction. When [TYPE] blocks are present, "
+    "preserve their labels, order, and boundaries."
 )
 _LINE_TYPES = {
     "SCENE",
@@ -17,6 +18,17 @@ _LINE_TYPES = {
     "NOTE",
     "ACTBREAK",
 }
+_TYPE_MARKERS = {
+    "SCENE": "SCENE",
+    "ACTION": "ACTION",
+    "CHARACTER": "CHARACTER",
+    "DIALOGUE": "DIALOGUE",
+    "PAREN": "PARENTHETICAL",
+    "TRANSITION": "TRANSITION",
+    "SHOT": "SHOT",
+    "NOTE": "NOTE",
+    "ACTBREAK": "ACTBREAK",
+}
 _INTRO_PREFIX = re.compile(
     r"^(?:ecco(?:\s+(?:la|una))?\s+(?:battuta|riscrittura|versione)|"
     r"riscrittura|testo\s+riscritto|here(?:'s| is)(?:\s+the)?\s+"
@@ -24,11 +36,66 @@ _INTRO_PREFIX = re.compile(
     r"\s*:\s*",
     re.IGNORECASE,
 )
+_BLOCK_MARKER = re.compile(
+    r"^\s*\[(SCENE|ACTION|CHARACTER|DIALOGUE|PAREN|PARENTHETICAL|"
+    r"TRANSITION|SHOT|NOTE|ACTBREAK)\]\s*$",
+    re.IGNORECASE,
+)
+
+
+def _normalize_block_type(value):
+    if not isinstance(value, str):
+        raise ValueError("Block types must be strings.")
+    line_type = value.strip().upper()
+    if line_type == "PARENTHETICAL":
+        line_type = "PAREN"
+    if line_type not in _LINE_TYPES:
+        raise ValueError("Unknown screenplay block type: {!r}.".format(value))
+    return line_type
+
+
+def unwrap_block_lines(lines):
+    """Join wrapped lines into contiguous, same-type screenplay blocks."""
+    if not isinstance(lines, (list, tuple)):
+        raise ValueError("lines must be a list of line dictionaries.")
+
+    blocks = []
+    for line in lines:
+        if not isinstance(line, dict) or not isinstance(line.get("text"), str):
+            raise ValueError("lines must contain dictionaries with string text.")
+        line_type = _normalize_block_type(line.get("type", line.get("lt")))
+        text = " ".join(line["text"].split())
+        if not text:
+            continue
+        if blocks and blocks[-1]["type"] == line_type:
+            blocks[-1]["text"] += " " + text
+        else:
+            blocks.append({"type": line_type, "text": text})
+    return blocks
+
+
+def format_blocks_for_ai(blocks):
+    """Format blocks as plain text or typed markers when types differ."""
+    blocks = unwrap_block_lines(blocks)
+    if len(blocks) == 1:
+        return blocks[0]["text"]
+    return "\n\n".join(
+        "[{}]\n{}".format(_TYPE_MARKERS[block["type"]], block["text"])
+        for block in blocks
+    )
 
 
 def _text_from_lines(lines, label):
     if not isinstance(lines, (list, tuple)) or not lines:
         raise ValueError("{} must be a non-empty list of lines.".format(label))
+
+    if all(
+        isinstance(line, dict) and ("type" in line or "lt" in line)
+        for line in lines
+    ):
+        text = format_blocks_for_ai(unwrap_block_lines(lines))
+        if text:
+            return text
 
     text_lines = []
     for line in lines:
@@ -61,11 +128,20 @@ def _sample_text(character_samples):
         elif isinstance(sample, dict):
             lines = sample.get("lines", [])
             if isinstance(lines, (list, tuple)):
-                text = "\n".join(
-                    line["text"]
+                if lines and all(
+                    isinstance(line, dict)
+                    and isinstance(line.get("text"), str)
+                    and ("type" in line or "lt" in line)
                     for line in lines
-                    if isinstance(line, dict) and isinstance(line.get("text"), str)
-                ).strip()
+                ):
+                    text = format_blocks_for_ai(unwrap_block_lines(lines))
+                else:
+                    text = " ".join(
+                        " ".join(line["text"].split())
+                        for line in lines
+                        if isinstance(line, dict)
+                        and isinstance(line.get("text"), str)
+                    ).strip()
             else:
                 text = ""
         else:
@@ -227,8 +303,62 @@ def _has_repetitive_run(values):
     return False
 
 
-def parse_rewritten_blocks(raw_text, default_line_type, max_chars=12000):
-    """Clean model output and map each non-empty line to the original type."""
+def _clean_output_line(line):
+    line = re.sub(r"^\s*>\s?", "", line)
+    while True:
+        unwrapped_line = re.sub(r"^\s*(?:[-*•]|\d+[.)])\s+", "", line)
+        if unwrapped_line == line:
+            break
+        line = unwrapped_line
+    return _strip_outer_quotes(line.strip())
+
+
+def _parse_marked_blocks(lines):
+    if not any(_BLOCK_MARKER.fullmatch(line) for line in lines):
+        return None
+
+    blocks = []
+    current_type = None
+    current_lines = []
+    preamble = []
+
+    def finish_block():
+        if current_type is None:
+            return
+        text = " ".join(" ".join(current_lines).split())
+        if not text:
+            raise ValueError(
+                "The model returned an empty typed screenplay block."
+            )
+        blocks.append({"type": current_type, "text": text})
+
+    for line in lines:
+        marker = _BLOCK_MARKER.fullmatch(line)
+        if marker:
+            finish_block()
+            current_type = _normalize_block_type(marker.group(1))
+            current_lines = []
+        elif current_type is None:
+            if line.strip():
+                preamble.append(line)
+        else:
+            current_lines.append(line)
+
+    finish_block()
+    if preamble:
+        raise ValueError("The model returned text before the typed screenplay blocks.")
+    if not blocks:
+        return None
+    return unwrap_block_lines(blocks)
+
+
+def parse_rewritten_blocks(
+    raw_text,
+    default_line_type,
+    max_chars=12000,
+    original_blocks=None,
+):
+    """Clean model output while preserving explicit or corresponding block types."""
     if not isinstance(raw_text, str):
         raise ValueError("The model response must be text.")
     if type(max_chars) is not int or max_chars <= 0:
@@ -259,20 +389,39 @@ def parse_rewritten_blocks(raw_text, default_line_type, max_chars=12000):
             else:
                 lines = lines[1:]
 
-    cleaned_lines = []
-    for line in lines:
-        line = re.sub(r"^\s*>\s?", "", line)
-        while True:
-            unwrapped_line = re.sub(r"^\s*(?:[-*•]|\d+[.)])\s+", "", line)
-            if unwrapped_line == line:
-                break
-            line = unwrapped_line
-        if line.strip():
-            cleaned_lines.append(_strip_outer_quotes(line.strip()))
+    cleaned_lines = [
+        cleaned
+        for line in lines
+        if (cleaned := _clean_output_line(line))
+    ]
+    marked_blocks = _parse_marked_blocks(cleaned_lines)
 
-    text = "\n".join(cleaned_lines)
+    if marked_blocks is not None:
+        output_blocks = marked_blocks
+    else:
+        if original_blocks is not None:
+            original_blocks = unwrap_block_lines(original_blocks)
+        if original_blocks and len(original_blocks) == 1:
+            output_blocks = [
+                {
+                    "type": original_blocks[0]["type"],
+                    "text": " ".join(cleaned_lines),
+                }
+            ]
+        elif original_blocks and len(cleaned_lines) == len(original_blocks):
+            output_blocks = [
+                {"type": block["type"], "text": line}
+                for block, line in zip(original_blocks, cleaned_lines)
+            ]
+        else:
+            output_blocks = [
+                {"type": line_type, "text": line} for line in cleaned_lines
+            ]
+
+    output_lines = [block["text"] for block in output_blocks]
+    text = "\n".join(output_lines)
     sentences = re.split(r"(?<=[.!?])\s+|\n+", text)
-    if _has_repetitive_run(cleaned_lines) or _has_repetitive_run(sentences):
+    if _has_repetitive_run(output_lines) or _has_repetitive_run(sentences):
         raise ValueError(
             "The model response contains a repetitive loop and cannot be applied."
         )
@@ -293,7 +442,7 @@ def parse_rewritten_blocks(raw_text, default_line_type, max_chars=12000):
     ):
         raise ValueError("The model returned empty, truncated, or invalid text.")
 
-    return [{"type": line_type, "text": line} for line in cleaned_lines]
+    return output_blocks
 
 
 def classify_ai_error(exc):

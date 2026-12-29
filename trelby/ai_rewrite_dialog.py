@@ -212,6 +212,13 @@ class AIRewriteDialog(wx.Dialog):
 
         self.selected_lines = list(selected_lines)
         self.default_line_type = default_line_type
+        typed_lines = [
+            line
+            if isinstance(line, dict)
+            else {"type": default_line_type, "text": line}
+            for line in self.selected_lines
+        ]
+        self.original_blocks = ai_rewrite.unwrap_block_lines(typed_lines)
         self.settings = settings
         self.scene_header = scene_header
         self.character_samples = character_samples or []
@@ -278,7 +285,7 @@ class AIRewriteDialog(wx.Dialog):
             wx.ID_ANY,
             style=wx.TE_MULTILINE,
         )
-        self.original_text = "\n".join(line["text"] for line in self.selected_lines)
+        self.original_text = ai_rewrite.format_blocks_for_ai(self.original_blocks)
         self.result_preview.SetValue(self.original_text)
         self._result_text_colour = self.result_preview.GetForegroundColour()
         self._result_hint_colour = wx.Colour(96, 96, 96)
@@ -382,7 +389,7 @@ class AIRewriteDialog(wx.Dialog):
 
     def _build_prompts(self):
         system_prompt, user_prompt = ai_rewrite.build_rewrite_prompts(
-            self.selected_lines,
+            self.original_blocks,
             self.instruction_entry.GetValue(),
             character_samples=self._context_samples(),
             scene_header=self.scene_header,
@@ -583,7 +590,7 @@ class AIRewriteDialog(wx.Dialog):
             self.status_text.SetValue(_("Seleziona un modello disponibile."))
             return
 
-        if len(self.selected_lines) > self.context_budget["max_lines"]:
+        if len(self.original_blocks) > self.context_budget["max_lines"]:
             self.status_text.SetValue(
                 _(
                     "La selezione supera il limite del profilo contesto. Accorciala "
@@ -645,6 +652,7 @@ class AIRewriteDialog(wx.Dialog):
                     raw_text,
                     self.default_line_type,
                     max_chars=REWRITE_MAX_TOKENS * 20,
+                    original_blocks=self.original_blocks,
                 )
                 error = None
             except Exception as exc:
@@ -679,7 +687,7 @@ class AIRewriteDialog(wx.Dialog):
             self.status_text.SetValue(error)
         else:
             self.blocks = blocks
-            rewritten_text = "\n".join(block["text"] for block in blocks)
+            rewritten_text = ai_rewrite.format_blocks_for_ai(blocks)
             self.result_preview.SetValue(rewritten_text)
             self.result_preview.SetForegroundColour(self._result_text_colour)
             self.result_preview.SetEditable(True)
@@ -694,6 +702,7 @@ class AIRewriteDialog(wx.Dialog):
                 self.result_preview.GetValue(),
                 self.default_line_type,
                 max_chars=REWRITE_MAX_TOKENS * 20,
+                original_blocks=self.original_blocks,
             )
         except ValueError as exc:
             self.status_text.SetValue(ai_rewrite.classify_ai_error(exc))
