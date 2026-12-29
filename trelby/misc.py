@@ -20,6 +20,14 @@ TAB_BAR_HEIGHT = 24
 version = "2.4.16.2"
 
 
+def _get_program_path():
+    if getattr(sys, "frozen", False):
+        bundle_path = getattr(sys, "_MEIPASS", None)
+        if isinstance(bundle_path, str) and bundle_path:
+            return os.path.abspath(bundle_path)
+    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
 def init(doWX=True):
     global isWindows, isUnix, isMac, unicodeFS, doDblBuf, progPath, confPath, tmpPrefix
 
@@ -50,9 +58,9 @@ def init(doWX=True):
         progPath = "."
         confPath = ".trelby"
     else:
-        if isUnix:
-            progPath = str(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        progPath = _get_program_path()
 
+        if isUnix:
             default_confPath = str(os.environ["HOME"]) + "/.trelby"
 
             if os.environ.get("XDG_CONFIG_HOME"):
@@ -63,10 +71,6 @@ def init(doWX=True):
                 confPath = str(os.environ["HOME"]) + "/.config/trelby"
 
         else:
-            progPath = str(
-                os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-            )  # Removed the registry function because the older installer creator doesn't work anymore and for portable setups it's pointless to setup a check for a registry key
-
             confPath = util.getWindowsUnicodeEnvVar("USERPROFILE") + r"\Trelby\conf"
 
         if not os.path.exists(confPath):

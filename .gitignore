@@ -10,7 +10,9 @@ MANIFEST
 
 # virtual environment and IDE stuff
 /venv/
-/.vscode/
+/.vscode/*
+!/.vscode/
+!/.vscode/tasks.json
 
 #Choco
 *.nupkg
