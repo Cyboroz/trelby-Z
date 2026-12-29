@@ -11,6 +11,8 @@ import wx
 import wx.svg
 
 import trelby
+import trelby.ai_config as ai_config
+import trelby.ai_settings_dialog as ai_settings_dialog
 import trelby.charmapdlg as charmapdlg
 import trelby.commandsdlg as commandsdlg
 import trelby.config as config
@@ -37,6 +39,8 @@ class MyFrame(wx.Frame):
         self.showFormatting = False
         self.gd = gd
         self.myApp = myApp
+        self.aiSettingsPath = os.path.join(misc.confPath, "ai_settings.json")
+        self.aiSettings = ai_config.load_ai_settings(self.aiSettingsPath)
         self.mcpServer = None
         self.mcpMenuItem = None
         self._mcpClosing = False
@@ -176,10 +180,13 @@ class MyFrame(wx.Frame):
             ID_TOOLS_WATERMARK, "(&G) " + _("Generate watermarked PDFs") + "..."
         )
         toolsMenu.AppendSeparator()
+        toolsMenu.Append(ID_TOOLS_AI_SETTINGS, _("AI & MCP Settings..."))
         self.mcpMenuItem = toolsMenu.Append(
             ID_TOOLS_MCP_SERVER, _("Start MCP Server")
         )
-        self.mcpMenuItem.Enable(mcp_server.MCP_AVAILABLE)
+        self.mcpMenuItem.Enable(
+            mcp_server.MCP_AVAILABLE and self.aiSettings.mcp_enabled
+        )
 
         helpMenu = wx.Menu()
         helpMenu.Append(ID_HELP_COMMANDS, "(&C) " + _("Commands") + "...")
@@ -373,6 +380,7 @@ class MyFrame(wx.Frame):
             self.Bind(wx.EVT_MENU, self.OnCharacterMap, id=ID_TOOLS_CHARMAP)
             self.Bind(wx.EVT_MENU, self.OnCompareScripts, id=ID_TOOLS_COMPARE_SCRIPTS)
             self.Bind(wx.EVT_MENU, self.OnWatermark, id=ID_TOOLS_WATERMARK)
+            self.Bind(wx.EVT_MENU, self.OnAISettings, id=ID_TOOLS_AI_SETTINGS)
             self.Bind(wx.EVT_MENU, self.OnToggleMCPServer, id=ID_TOOLS_MCP_SERVER)
             self.Bind(wx.EVT_MENU, self.OnHelpCommands, id=ID_HELP_COMMANDS)
             self.Bind(wx.EVT_MENU, self.OnHelpManual, id=ID_HELP_MANUAL)
@@ -996,8 +1004,15 @@ class MyFrame(wx.Frame):
             self.statusCtrl.SetMcpUrl("")
             return
 
+        if not self.aiSettings.mcp_enabled:
+            return
+
         try:
-            server = mcp_server.MCPServer(self, self.gd.cfgGl.mcpPort)
+            server = mcp_server.MCPServer(
+                self,
+                self.aiSettings.mcp_port,
+                host=self.aiSettings.mcp_host,
+            )
             server.start()
         except mcp_server.MCPServerError as exc:
             wx.MessageBox(
@@ -1011,6 +1026,35 @@ class MyFrame(wx.Frame):
         self.mcpServer = server
         self.mcpMenuItem.SetItemLabel(_("Stop MCP Server"))
         self.statusCtrl.SetMcpUrl(server.url)
+
+    def OnAISettings(self, event=None):
+        dlg = ai_settings_dialog.AISettingsDialog(self, self.aiSettingsPath)
+        try:
+            if dlg.ShowModal() != wx.ID_OK:
+                return
+            previous_settings = self.aiSettings
+            self.aiSettings = dlg.settings
+        finally:
+            dlg.Destroy()
+
+        self.mcpMenuItem.Enable(
+            mcp_server.MCP_AVAILABLE and self.aiSettings.mcp_enabled
+        )
+        if self.mcpServer and not self.aiSettings.mcp_enabled:
+            self.OnToggleMCPServer()
+        elif (
+            self.mcpServer
+            and (
+                previous_settings.mcp_host != self.aiSettings.mcp_host
+                or previous_settings.mcp_port != self.aiSettings.mcp_port
+            )
+        ):
+            wx.MessageBox(
+                _("The new MCP host and port will apply after the server is restarted."),
+                _("MCP Settings"),
+                wx.OK,
+                self,
+            )
 
     def OnMCPServerError(self, server, error):
         if self._mcpClosing or self.mcpServer is not server:

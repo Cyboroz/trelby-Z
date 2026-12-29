@@ -295,15 +295,18 @@ def _update_story_metadata(script_path, section, key, data):
 
 
 class MCPServer:
-    def __init__(self, frame, port):
+    def __init__(self, frame, port, host=HOST):
         if not MCP_AVAILABLE:
             raise MCPServerError("The optional 'mcp<2' package is not installed.")
         if type(port) is not int or not 1 <= port <= 65535:
             raise ValueError("MCP port must be between 1 and 65535.")
+        if type(host) is not str or not host.strip():
+            raise ValueError("MCP host must be a non-empty string.")
 
         self.frame = frame
         self.port = port
-        self.mcp = FastMCP("Trelby", host=HOST, port=port)
+        self.host = host.strip()
+        self.mcp = FastMCP("Trelby", host=self.host, port=port)
         self.mcp.tool()(self.get_characters)
         self.mcp.tool()(self.get_script_context)
         self.mcp.tool()(self.insert_script_blocks)
@@ -325,7 +328,7 @@ class MCPServer:
 
     @property
     def url(self):
-        return "http://{}:{}/sse".format(HOST, self.port)
+        return "http://{}:{}/sse".format(self.host, self.port)
 
     def get_characters(self) -> list[str]:
         names = run_on_main_thread(
@@ -473,7 +476,7 @@ class MCPServer:
 
         config = uvicorn.Config(
             self.mcp.sse_app(),
-            host=HOST,
+            host=self.host,
             port=self.port,
             log_level="warning",
             access_log=False,
@@ -486,7 +489,7 @@ class MCPServer:
                 await self._uvicorn_server.serve()
             except SystemExit as exc:
                 raise MCPServerError(
-                    "Uvicorn could not bind to {}:{}.".format(HOST, self.port)
+                    "Uvicorn could not bind to {}:{}.".format(self.host, self.port)
                 ) from exc
 
         server_task = asyncio.create_task(serve())
