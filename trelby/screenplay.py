@@ -1161,21 +1161,20 @@ Generated with <a href="http://www.trelby.org">Trelby</a>.</p>
     # reformat part of the screenplay. par1 is line number of paragraph to
     # start at, par2 the same for the ending one, inclusive.
     def reformatRange(self, par1, par2):
-        ls = self.lines
+        if not self.lines:
+            return
 
-        # add special tag to last paragraph we'll reformat
-        ls[par2].reformatMarker = 0
-        end = False
+        start = self.getParaFirstIndexFromLine(par1)
+        end = self.getParaLastIndexFromLine(par2)
+        paragraph_count = 0
+        line = start
+        while line <= end:
+            paragraph_count += 1
+            line = self.getParaLastIndexFromLine(line) + 1
 
-        line = par1
-        while 1:
-            if hasattr(ls[line], "reformatMarker"):
-                del ls[line].reformatMarker
-                end = True
-
+        line = start
+        for _ in range(paragraph_count):
             line += self.rewrapPara(line)
-            if end:
-                break
 
     # wraps a single line into however many lines are needed, according to
     # the type's width. doesn't modify the input line, returns a list of

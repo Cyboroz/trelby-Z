@@ -24,6 +24,34 @@ def line_type_names():
     return {line_type: name for name, line_type in line_type_ids().items()}
 
 
+def get_active_block_range(lines, cursor_line):
+    """Return the inclusive range of a rewritable same-type block."""
+    if not isinstance(lines, (list, tuple)) or not lines:
+        raise ValueError("lines must be a non-empty sequence.")
+    if type(cursor_line) is not int or not 0 <= cursor_line < len(lines):
+        raise ValueError("cursor_line is outside the screenplay.")
+
+    line_types = line_type_ids()
+    rewritable_types = {
+        line_types["ACTION"],
+        line_types["DIALOGUE"],
+        line_types["PAREN"],
+    }
+    active_type = lines[cursor_line].lt
+    if active_type not in rewritable_types or not lines[cursor_line].text.strip():
+        raise ValueError("The cursor must be on non-empty rewritable text.")
+
+    start = cursor_line
+    while start > 0 and lines[start - 1].lt == active_type:
+        start -= 1
+
+    end = cursor_line
+    while end + 1 < len(lines) and lines[end + 1].lt == active_type:
+        end += 1
+
+    return start, end
+
+
 def _utf8_text(value):
     if not isinstance(value, str):
         raise ValueError("Text values must be strings.")

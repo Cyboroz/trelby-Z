@@ -1,4 +1,5 @@
 import builtins
+from dataclasses import replace
 import threading
 import time
 
@@ -9,8 +10,8 @@ import trelby.ai_providers as ai_providers
 import trelby.ai_rewrite as ai_rewrite
 
 
-GENERATION_TIMEOUT = 45.0
-PREVIEW_MAX_CHARS = 1000
+GENERATION_IDLE_TIMEOUT = 15.0
+REWRITE_MAX_TOKENS = 1536
 
 
 def _(text):
@@ -27,6 +28,9 @@ class AIRewriteDialog(wx.Dialog):
         settings,
         scene_header=None,
         character_samples=None,
+        position=None,
+        font_size=None,
+        settings_path=None,
     ):
         wx.Dialog.__init__(
             self,
@@ -41,6 +45,7 @@ class AIRewriteDialog(wx.Dialog):
         self.settings = settings
         self.scene_header = scene_header
         self.character_samples = character_samples or []
+        self.settings_path = settings_path
         self.context_budget = ai_config.get_context_budget(settings.context_profile)
         self.blocks = None
         self._model_options = []
@@ -50,44 +55,21 @@ class AIRewriteDialog(wx.Dialog):
         self._request_id = 0
         self._cancel_event = None
         self._generation_started = None
+        self._progress_message = _("Connessione al modello...")
 
         root = wx.BoxSizer(wx.VERTICAL)
 
-        root.Add(
-            wx.StaticText(self, wx.ID_ANY, _("Testo selezionato:")),
-            0,
-            wx.LEFT | wx.RIGHT | wx.TOP,
-            10,
-        )
-        self.selection_preview = wx.TextCtrl(
-            self,
-            wx.ID_ANY,
-            style=wx.TE_MULTILINE | wx.TE_READONLY,
-        )
-        preview = "\n".join(line["text"] for line in self.selected_lines)
-        if len(preview) > PREVIEW_MAX_CHARS:
-            preview = preview[:PREVIEW_MAX_CHARS].rstrip() + "\n…"
-        self.selection_preview.SetValue(preview)
-        self.selection_preview.SetMinSize((500, 70))
-        root.Add(self.selection_preview, 0, wx.EXPAND | wx.ALL, 10)
-
         model_sizer = wx.BoxSizer(wx.HORIZONTAL)
-        model_sizer.Add(
-            wx.StaticText(self, wx.ID_ANY, _("Modello:")),
-            0,
-            wx.ALIGN_CENTER_VERTICAL | wx.RIGHT,
-            8,
-        )
+        self.model_label = wx.StaticText(self, wx.ID_ANY, _("Modello:"))
+        model_sizer.Add(self.model_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 8)
         self.model_choice = wx.ComboBox(self, wx.ID_ANY, style=wx.CB_READONLY)
         model_sizer.Add(self.model_choice, 1, wx.EXPAND)
         root.Add(model_sizer, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
 
-        root.Add(
-            wx.StaticText(self, wx.ID_ANY, _("Istruzione:")),
-            0,
-            wx.LEFT | wx.RIGHT,
-            10,
+        self.instruction_label = wx.StaticText(
+            self, wx.ID_ANY, _("Istruzione:")
         )
+        root.Add(self.instruction_label, 0, wx.LEFT | wx.RIGHT, 10)
         preset_sizer = wx.BoxSizer(wx.HORIZONTAL)
         presets = (
             (_("Più incisiva"), "Rendila più incisiva e diretta."),
@@ -113,23 +95,27 @@ class AIRewriteDialog(wx.Dialog):
             self,
             wx.ID_ANY,
             style=wx.TE_MULTILINE,
-            size=(500, 65),
         )
-        root.Add(self.instruction_entry, 0, wx.EXPAND | wx.ALL, 10)
+        self.instruction_entry.SetMinSize((500, 90))
+        root.Add(self.instruction_entry, 1, wx.EXPAND | wx.ALL, 10)
 
-        root.Add(
-            wx.StaticText(self, wx.ID_ANY, _("Anteprima riscrittura:")),
-            0,
-            wx.LEFT | wx.RIGHT,
-            10,
+        self.result_label = wx.StaticText(
+            self, wx.ID_ANY, _("Testo selezionato / Risultato:")
         )
+        root.Add(self.result_label, 0, wx.LEFT | wx.RIGHT, 10)
         self.result_preview = wx.TextCtrl(
             self,
             wx.ID_ANY,
-            style=wx.TE_MULTILINE | wx.TE_READONLY,
+            style=wx.TE_MULTILINE,
         )
-        self.result_preview.SetMinSize((500, 100))
-        root.Add(self.result_preview, 1, wx.EXPAND | wx.ALL, 10)
+        self.original_text = "\n".join(line["text"] for line in self.selected_lines)
+        self.result_preview.SetValue(self.original_text)
+        self._result_text_colour = self.result_preview.GetForegroundColour()
+        self._result_hint_colour = wx.Colour(96, 96, 96)
+        self.result_preview.SetForegroundColour(self._result_hint_colour)
+        self.result_preview.SetEditable(False)
+        self.result_preview.SetMinSize((500, 180))
+        root.Add(self.result_preview, 3, wx.EXPAND | wx.ALL, 10)
 
         self.status_label = wx.StaticText(self, wx.ID_ANY, "")
         root.Add(self.status_label, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 10)
@@ -139,7 +125,7 @@ class AIRewriteDialog(wx.Dialog):
             style=wx.TE_MULTILINE | wx.TE_READONLY,
         )
         self.status_text.SetMinSize((-1, 55))
-        root.Add(self.status_text, 0, wx.EXPAND | wx.ALL, 10)
+        root.Add(self.status_text, 1, wx.EXPAND | wx.ALL, 10)
 
         button_sizer = wx.BoxSizer(wx.HORIZONTAL)
         button_sizer.Add((1, 1), 1)
@@ -152,8 +138,13 @@ class AIRewriteDialog(wx.Dialog):
         button_sizer.Add(self.apply_button, 0)
         root.Add(button_sizer, 0, wx.EXPAND | wx.ALL, 10)
 
+        self._apply_editor_font(font_size)
+
         self.SetSizerAndFit(root)
-        self.SetMinSize((620, 560))
+        size = self.GetSize()
+        self.SetMinSize((max(620, size.width), max(560, size.height)))
+        self.Layout()
+        self._position_near(position)
 
         self.timer = wx.Timer(self)
         self.Bind(wx.EVT_TIMER, self.OnTimer, id=self.timer.GetId())
@@ -167,11 +158,112 @@ class AIRewriteDialog(wx.Dialog):
         self._update_controls()
         self._discover_models()
 
+    def _apply_editor_font(self, font_size):
+        if (
+            font_size is None
+            or isinstance(font_size, bool)
+            or not isinstance(font_size, (int, float))
+        ):
+            self.font_size = None
+            return
+
+        font_size = max(10, min(24, int(round(font_size))))
+        self.font_size = font_size
+        scale = font_size / 12.0
+        controls = (
+            self.model_label,
+            self.model_choice,
+            self.instruction_label,
+            self.instruction_entry,
+            self.result_label,
+            self.result_preview,
+            self.status_label,
+            self.status_text,
+            *self.preset_buttons,
+            self.cancel_button,
+            self.generate_button,
+            self.apply_button,
+        )
+        for control in controls:
+            font = control.GetFont()
+            font.SetPointSize(font_size)
+            control.SetFont(font)
+
+        self.instruction_entry.SetMinSize((500, int(round(90 * scale))))
+        self.result_preview.SetMinSize((500, int(round(180 * scale))))
+        self.status_text.SetMinSize((-1, int(round(55 * scale))))
+
     def _selected_model(self):
         selection = self.model_choice.GetSelection()
         if selection < 0 or selection >= len(self._model_options):
             return None
         return self._model_options[selection]
+
+    def _position_near(self, position):
+        anchor = position if position is not None else wx.GetMousePosition()
+        display_count = wx.Display.GetCount()
+        if display_count <= 0:
+            return
+        display_index = wx.Display.GetFromPoint(anchor)
+        if display_index < 0 or display_index >= display_count:
+            display_index = 0
+        display = wx.Display(display_index)
+
+        area = display.GetClientArea()
+        min_width = max(620, self.GetMinSize().width)
+        min_height = max(560, self.GetMinSize().height)
+        width = min(area.width, max(min_width, int(area.width * 0.43)))
+        height = min(area.height, max(min_height, int(area.height * 0.53)))
+        min_width = min(min_width, width)
+        min_height = min(min_height, height)
+        self.SetMinSize((min_width, min_height))
+        self.SetSize((width, height))
+        self.Layout()
+
+        gap = 12
+        right = area.x + area.width
+        bottom = area.y + area.height
+        candidates = (
+            (anchor.x + gap, anchor.y + gap),
+            (anchor.x - width - gap, anchor.y + gap),
+            (anchor.x + gap, anchor.y - height - gap),
+            (anchor.x - width - gap, anchor.y - height - gap),
+        )
+        x, y = next(
+            (
+                (candidate_x, candidate_y)
+                for candidate_x, candidate_y in candidates
+                if area.x <= candidate_x
+                and candidate_x + width <= right
+                and area.y <= candidate_y
+                and candidate_y + height <= bottom
+            ),
+            (
+                min(max(anchor.x + gap, area.x), right - width),
+                min(max(anchor.y + gap, area.y), bottom - height),
+            ),
+        )
+        self.SetPosition((x, y))
+
+    def _remember_selected_model(self, provider, model_id):
+        if not self.settings_path:
+            return True
+
+        updated_settings = replace(
+            self.settings,
+            provider=provider,
+            model_id=model_id,
+        )
+        try:
+            ai_config.save_ai_settings(updated_settings, self.settings_path)
+        except (OSError, ValueError) as exc:
+            self.status_text.SetValue(
+                _("Impossibile salvare il modello preferito:\n{}").format(exc)
+            )
+            return False
+
+        self.settings = updated_settings
+        return True
 
     def _update_controls(self):
         self.model_choice.Enable(not self._busy and not self._discovering)
@@ -236,14 +328,14 @@ class AIRewriteDialog(wx.Dialog):
                     model.id,
                     _(" (caricato)") if model.loaded else "",
                 )
-                for provider, _, model in options
+                for provider, _base_url, model in options
             ]
         )
 
         selected = next(
             (
                 index
-                for index, (provider, _, model) in enumerate(options)
+                for index, (provider, _base_url, model) in enumerate(options)
                 if model.id == self.settings.model_id
                 and provider == self.settings.provider
             ),
@@ -280,8 +372,20 @@ class AIRewriteDialog(wx.Dialog):
             return
         elapsed = int(time.monotonic() - self._generation_started)
         self.status_label.SetLabel(
-            _("Elaborazione in corso... {}s").format(elapsed)
+            "{} — {}s".format(self._progress_message, elapsed)
         )
+
+    def _OnGenerationProgress(self, request_id, cancelled, message):
+        if (
+            self._closing
+            or cancelled.is_set()
+            or request_id != self._request_id
+            or self._generation_started is None
+        ):
+            return
+        self._progress_message = message
+        elapsed = int(time.monotonic() - self._generation_started)
+        self.status_label.SetLabel("{} — {}s".format(message, elapsed))
 
     def OnGenerate(self, event=None):
         if self._busy:
@@ -315,33 +419,52 @@ class AIRewriteDialog(wx.Dialog):
             self.status_text.SetValue(ai_rewrite.classify_ai_error(exc))
             return
 
+        if not self._remember_selected_model(provider, model.id):
+            return
+
         self._request_id += 1
         request_id = self._request_id
         cancelled = threading.Event()
         self._cancel_event = cancelled
         self._generation_started = time.monotonic()
+        self._progress_message = _("Connessione al modello...")
         self._busy = True
         self.blocks = None
-        self.result_preview.SetValue("")
+        self.result_preview.SetValue(self.original_text)
+        self.result_preview.SetForegroundColour(self._result_hint_colour)
+        self.result_preview.SetEditable(False)
         self.status_label.SetLabel(_("Elaborazione in corso... 0s"))
         self.status_text.SetValue("")
         self.apply_button.Disable()
         self.timer.Start(1000)
         self._update_controls()
 
+        def report_progress(message):
+            wx.CallAfter(
+                self._OnGenerationProgress,
+                request_id,
+                cancelled,
+                message,
+            )
+
         def worker():
             try:
-                raw_text = ai_providers.generate_text(
+                raw_text = ai_providers.generate_text_stream(
                     provider,
                     base_url,
                     model.id,
                     system_prompt,
                     user_prompt,
-                    timeout=GENERATION_TIMEOUT,
+                    temperature=0.7,
+                    max_tokens=REWRITE_MAX_TOKENS,
+                    idle_timeout=GENERATION_IDLE_TIMEOUT,
+                    cancel_event=cancelled,
+                    on_progress=report_progress,
                 )
                 blocks = ai_rewrite.parse_rewritten_blocks(
                     raw_text,
                     self.default_line_type,
+                    max_chars=REWRITE_MAX_TOKENS * 20,
                 )
                 error = None
             except Exception as exc:
@@ -369,6 +492,7 @@ class AIRewriteDialog(wx.Dialog):
         self.timer.Stop()
         self._generation_started = None
         self._busy = False
+        self._progress_message = _("Elaborazione completata.")
         self.status_label.SetLabel("")
         if error:
             self.blocks = None
@@ -377,11 +501,24 @@ class AIRewriteDialog(wx.Dialog):
             self.blocks = blocks
             rewritten_text = "\n".join(block["text"] for block in blocks)
             self.result_preview.SetValue(rewritten_text)
+            self.result_preview.SetForegroundColour(self._result_text_colour)
+            self.result_preview.SetEditable(True)
             self.status_text.SetValue(_("Anteprima pronta. Puoi applicarla o rigenerare."))
         self._update_controls()
 
     def OnApply(self, event=None):
         if self._busy or not self.blocks:
+            return
+        try:
+            self.blocks = ai_rewrite.parse_rewritten_blocks(
+                self.result_preview.GetValue(),
+                self.default_line_type,
+                max_chars=REWRITE_MAX_TOKENS * 20,
+            )
+        except ValueError as exc:
+            self.status_text.SetValue(ai_rewrite.classify_ai_error(exc))
+            self.blocks = None
+            self._update_controls()
             return
         self._closing = True
         self.timer.Stop()

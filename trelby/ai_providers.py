@@ -3,6 +3,9 @@
 
 import json
 import math
+import queue
+import threading
+import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -254,12 +257,16 @@ def _validate_prompt(prompt, label):
 
 
 def _validate_temperature(temperature):
+    _validate_finite_number(temperature, "temperature")
+
+
+def _validate_finite_number(value, label):
     if (
-        isinstance(temperature, bool)
-        or not isinstance(temperature, (int, float))
-        or not math.isfinite(temperature)
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not math.isfinite(value)
     ):
-        raise ValueError("temperature must be a finite number.")
+        raise ValueError("{} must be a finite number.".format(label))
 
 
 def generate_lmstudio(
@@ -270,6 +277,7 @@ def generate_lmstudio(
     temperature=0.7,
     max_tokens=None,
     timeout=REQUEST_TIMEOUT,
+    frequency_penalty=None,
 ):
     model_id = _model_id(model_id)
     _validate_prompt(system_prompt, "system_prompt")
@@ -288,6 +296,9 @@ def generate_lmstudio(
         if type(max_tokens) is not int or max_tokens <= 0:
             raise ValueError("max_tokens must be a positive integer.")
         payload["max_tokens"] = max_tokens
+    if frequency_penalty is not None:
+        _validate_finite_number(frequency_penalty, "frequency_penalty")
+        payload["frequency_penalty"] = frequency_penalty
 
     response = _request_json(
         base_url,
@@ -297,11 +308,22 @@ def generate_lmstudio(
         timeout=timeout,
     )
     try:
-        content = response["choices"][0]["message"]["content"]
+        choice = response["choices"][0]
+        message = choice["message"]
+        content = message["content"]
     except (KeyError, IndexError, TypeError) as exc:
         raise RuntimeError("LM Studio returned an invalid chat response.") from exc
     if not isinstance(content, str):
         raise RuntimeError("LM Studio returned non-text chat content.")
+    if (
+        not content.strip()
+        and choice.get("finish_reason") == "length"
+        and message.get("reasoning_content")
+    ):
+        raise RuntimeError(
+            "LM Studio exhausted max_tokens during reasoning "
+            "(finish_reason='length') without producing response content."
+        )
     return content
 
 
@@ -386,6 +408,7 @@ def generate_ollama(
     temperature=0.7,
     num_ctx=None,
     timeout=REQUEST_TIMEOUT,
+    max_tokens=None,
 ):
     model_id = _model_id(model_id)
     _validate_prompt(system_prompt, "system_prompt")
@@ -397,6 +420,10 @@ def generate_ollama(
         if type(num_ctx) is not int or num_ctx <= 0:
             raise ValueError("num_ctx must be a positive integer.")
         options["num_ctx"] = num_ctx
+    if max_tokens is not None:
+        if type(max_tokens) is not int or max_tokens <= 0:
+            raise ValueError("max_tokens must be a positive integer.")
+        options["num_predict"] = max_tokens
 
     response = _request_json(
         base_url,
@@ -420,6 +447,354 @@ def generate_ollama(
     if not isinstance(content, str):
         raise RuntimeError("Ollama returned non-text chat content.")
     return content
+
+
+def _read_stream_lines(response, idle_timeout, cancel_event):
+    events = queue.Queue()
+
+    def read_response():
+        try:
+            for line in response:
+                events.put(("line", line))
+        except Exception as exc:
+            events.put(("error", exc))
+        else:
+            events.put(("eof", None))
+
+    reader = threading.Thread(target=read_response, daemon=True)
+    reader.start()
+    last_activity = time.monotonic()
+
+    while True:
+        if cancel_event is not None and cancel_event.is_set():
+            response.close()
+            raise RuntimeError("Generation cancelled.")
+
+        remaining = idle_timeout - (time.monotonic() - last_activity)
+        if remaining <= 0:
+            response.close()
+            raise TimeoutError(
+                "No streaming data received within the idle timeout."
+            )
+
+        try:
+            event, value = events.get(timeout=min(0.1, remaining))
+        except queue.Empty:
+            continue
+
+        if event == "line":
+            last_activity = time.monotonic()
+            yield value
+        elif event == "error":
+            if isinstance(value, TimeoutError):
+                raise TimeoutError(
+                    "No streaming data received within the idle timeout."
+                ) from value
+            raise RuntimeError("The streaming response could not be read.") from value
+        else:
+            return
+
+
+def _open_stream(request, idle_timeout):
+    try:
+        return urllib.request.urlopen(request, timeout=idle_timeout)
+    except urllib.error.HTTPError as exc:
+        try:
+            body = exc.read().decode("utf-8", errors="replace").strip()
+        except OSError:
+            body = ""
+        detail = " {}".format(body) if body else ""
+        raise RuntimeError(
+            "POST {} returned HTTP {}.{}".format(
+                request.full_url,
+                exc.code,
+                detail,
+            )
+        ) from exc
+    except (urllib.error.URLError, OSError, TimeoutError, ValueError) as exc:
+        raise RuntimeError(
+            "POST {} failed: {}".format(request.full_url, exc)
+        ) from exc
+
+
+def _stream_payload(
+    model_id,
+    system_prompt,
+    user_prompt,
+    temperature,
+    max_tokens,
+):
+    payload = {
+        "model": model_id,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+        "temperature": temperature,
+        "stream": True,
+    }
+    if max_tokens is not None:
+        if type(max_tokens) is not int or max_tokens <= 0:
+            raise ValueError("max_tokens must be a positive integer.")
+        payload["max_tokens"] = max_tokens
+    return payload
+
+
+def _decode_stream_line(line):
+    if isinstance(line, bytes):
+        return line.decode("utf-8", errors="replace").strip()
+    if isinstance(line, str):
+        return line.strip()
+    raise RuntimeError("The streaming response contained a non-text line.")
+
+
+def _lmstudio_stream(
+    base_url,
+    model_id,
+    system_prompt,
+    user_prompt,
+    temperature,
+    max_tokens,
+    idle_timeout,
+    cancel_event,
+    on_progress,
+    frequency_penalty,
+):
+    payload = _stream_payload(
+        model_id,
+        system_prompt,
+        user_prompt,
+        temperature,
+        max_tokens,
+    )
+    if frequency_penalty is not None:
+        _validate_finite_number(frequency_penalty, "frequency_penalty")
+        payload["frequency_penalty"] = frequency_penalty
+
+    request = urllib.request.Request(
+        _base_url(base_url) + "/v1/chat/completions",
+        data=json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    response = _open_stream(request, idle_timeout)
+    content_parts = []
+    reasoning_parts = []
+    finish_reason = None
+    response_model = None
+
+    def report_progress(message):
+        if on_progress is None:
+            return
+        if response_model and response_model != model_id:
+            message = (
+                "Modello LM Studio effettivo: {} (selezionato: {}). {}"
+            ).format(response_model, model_id, message)
+        on_progress(message)
+
+    try:
+        for raw_line in _read_stream_lines(response, idle_timeout, cancel_event):
+            line = _decode_stream_line(raw_line)
+            if not line or line.startswith(":") or not line.startswith("data:"):
+                continue
+            data = line[len("data:") :].strip()
+            if data == "[DONE]":
+                break
+            try:
+                chunk = json.loads(data)
+            except json.JSONDecodeError as exc:
+                raise RuntimeError("LM Studio returned invalid streaming JSON.") from exc
+            if not isinstance(chunk, dict):
+                raise RuntimeError("LM Studio returned an invalid streaming event.")
+
+            model = chunk.get("model")
+            if isinstance(model, str) and model:
+                response_model = model
+            try:
+                choice = chunk["choices"][0]
+                delta = choice.get("delta", {})
+            except (KeyError, IndexError, TypeError) as exc:
+                raise RuntimeError(
+                    "LM Studio returned an invalid streaming event."
+                ) from exc
+            if not isinstance(delta, dict):
+                raise RuntimeError("LM Studio returned an invalid streaming delta.")
+
+            reasoning = delta.get("reasoning_content")
+            if isinstance(reasoning, str) and reasoning:
+                reasoning_parts.append(reasoning)
+            content = delta.get("content")
+            if isinstance(content, str) and content:
+                content_parts.append(content)
+            finish_reason = choice.get("finish_reason") or finish_reason
+
+            if reasoning_parts and not content_parts:
+                report_progress(
+                    "Ragionamento in corso... ({} caratteri)".format(
+                        sum(map(len, reasoning_parts))
+                    )
+                )
+            elif content_parts:
+                report_progress(
+                    "Scrittura in corso... ({} caratteri)".format(
+                        sum(map(len, content_parts))
+                    )
+                )
+
+        content = "".join(content_parts)
+        if (
+            not content.strip()
+            and finish_reason == "length"
+            and reasoning_parts
+        ):
+            raise RuntimeError(
+                "LM Studio exhausted max_tokens during reasoning "
+                "(finish_reason='length') without producing response content."
+            )
+        if not content.strip():
+            raise RuntimeError("LM Studio returned no response content.")
+        report_progress("Generazione completata.")
+        return content
+    finally:
+        response.close()
+
+
+def _ollama_stream(
+    base_url,
+    model_id,
+    system_prompt,
+    user_prompt,
+    temperature,
+    max_tokens,
+    idle_timeout,
+    cancel_event,
+    on_progress,
+    num_ctx,
+):
+    options = {"temperature": temperature}
+    if max_tokens is not None:
+        if type(max_tokens) is not int or max_tokens <= 0:
+            raise ValueError("max_tokens must be a positive integer.")
+        options["num_predict"] = max_tokens
+    if num_ctx is not None:
+        if type(num_ctx) is not int or num_ctx <= 0:
+            raise ValueError("num_ctx must be a positive integer.")
+        options["num_ctx"] = num_ctx
+
+    payload = {
+        "model": model_id,
+        "messages": [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+        "stream": True,
+        "options": options,
+    }
+    request = urllib.request.Request(
+        _base_url(base_url) + "/api/chat",
+        data=json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    response = _open_stream(request, idle_timeout)
+    content_parts = []
+    response_model = None
+
+    try:
+        for raw_line in _read_stream_lines(response, idle_timeout, cancel_event):
+            line = _decode_stream_line(raw_line)
+            if not line:
+                continue
+            try:
+                chunk = json.loads(line)
+                message = chunk["message"]
+                content = message.get("content", "")
+            except (json.JSONDecodeError, KeyError, TypeError) as exc:
+                raise RuntimeError("Ollama returned invalid streaming JSON.") from exc
+            model = chunk.get("model")
+            if isinstance(model, str) and model:
+                response_model = model
+            if isinstance(content, str) and content:
+                content_parts.append(content)
+                if on_progress is not None:
+                    warning = (
+                        "Modello Ollama effettivo: {} (selezionato: {}). ".format(
+                            response_model,
+                            model_id,
+                        )
+                        if response_model and response_model != model_id
+                        else ""
+                    )
+                    on_progress(
+                        warning
+                        + "Scrittura in corso... ({} caratteri)".format(
+                            sum(map(len, content_parts))
+                        )
+                    )
+
+        content = "".join(content_parts)
+        if not content.strip():
+            raise RuntimeError("Ollama returned no response content.")
+        return content
+    finally:
+        response.close()
+
+
+def generate_text_stream(
+    provider,
+    base_url,
+    model_id,
+    system_prompt,
+    user_prompt,
+    temperature=0.7,
+    max_tokens=None,
+    idle_timeout=15.0,
+    cancel_event=None,
+    on_progress=None,
+    frequency_penalty=None,
+    num_ctx=None,
+):
+    """Generate text from a local provider, stopping only after stream inactivity."""
+    provider = _canonical_provider(provider)
+    model_id = _model_id(model_id)
+    _validate_prompt(system_prompt, "system_prompt")
+    _validate_prompt(user_prompt, "user_prompt")
+    _validate_temperature(temperature)
+    _validate_timeout(idle_timeout)
+    if cancel_event is not None and not callable(
+        getattr(cancel_event, "is_set", None)
+    ):
+        raise ValueError("cancel_event must provide is_set().")
+    if on_progress is not None and not callable(on_progress):
+        raise ValueError("on_progress must be callable.")
+    if cancel_event is not None and cancel_event.is_set():
+        raise RuntimeError("Generation cancelled.")
+
+    if provider == "lmstudio":
+        return _lmstudio_stream(
+            base_url,
+            model_id,
+            system_prompt,
+            user_prompt,
+            temperature,
+            max_tokens,
+            idle_timeout,
+            cancel_event,
+            on_progress,
+            frequency_penalty,
+        )
+    return _ollama_stream(
+        base_url,
+        model_id,
+        system_prompt,
+        user_prompt,
+        temperature,
+        max_tokens,
+        idle_timeout,
+        cancel_event,
+        on_progress,
+        num_ctx,
+    )
 
 
 def _canonical_provider(provider):

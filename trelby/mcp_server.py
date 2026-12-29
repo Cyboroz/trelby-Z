@@ -165,8 +165,11 @@ def _replace_selection_blocks(sp, blocks):
     marked_lines = sp.getMarkedLines()
     if marked_lines is None or sp.getSelectedAsCD(False) is None:
         raise ValueError("The active screenplay selection is invalid.")
+    start_line, end_line = marked_lines
+    if not 0 <= start_line <= end_line < len(sp.lines):
+        raise ValueError("The active screenplay selection is outside the screenplay.")
 
-    replaced_lines = marked_lines[1] - marked_lines[0] + 1
+    replaced_lines = end_line - start_line + 1
     import trelby.undo as undo
 
     replacement_undo = undo.AnyDifference(sp)
@@ -182,19 +185,21 @@ def _replace_selection_blocks(sp, blocks):
         import trelby.screenplay as screenplay
         from trelby.line import Line
 
-        insert_line = sp.line
-        anchor = sp.lines[insert_line]
-        prefix = anchor.text[: sp.column]
-        suffix = anchor.text[sp.column :]
-        separate_suffix = bool(suffix and lines[-1].lt != anchor.lt)
+        insert_line = min(start_line, len(sp.lines))
+        anchor = sp.lines[insert_line] if insert_line < len(sp.lines) else None
+        prefix = anchor.text[: sp.column] if anchor is not None else ""
+        suffix = anchor.text[sp.column :] if anchor is not None else ""
+        separate_suffix = bool(
+            anchor is not None and suffix and lines[-1].lt != anchor.lt
+        )
         cursor_column = None
-        if not sp.isFirstLineOfElem(insert_line):
+        if anchor is not None and not sp.isFirstLineOfElem(insert_line):
             sp.lines[insert_line - 1].lb = screenplay.LB_LAST
 
         if prefix:
             lines[0].text = prefix + lines[0].text
 
-        if lines[-1].lt == anchor.lt:
+        if anchor is not None and lines[-1].lt == anchor.lt:
             cursor_column = len(lines[-1].text)
             lines[-1].text += suffix
             lines[-1].lb = anchor.lb
@@ -203,7 +208,8 @@ def _replace_selection_blocks(sp, blocks):
         if separate_suffix:
             replacement_lines.append(Line(anchor.lb, anchor.lt, suffix))
 
-        sp.lines[insert_line : insert_line + 1] = replacement_lines
+        replace_end = insert_line + 1 if anchor is not None else insert_line
+        sp.lines[insert_line:replace_end] = replacement_lines
         inserted_end = insert_line + len(lines) - 1
         sp.line = inserted_end
         sp.column = (
@@ -217,6 +223,10 @@ def _replace_selection_blocks(sp, blocks):
         else:
             reformat_end = inserted_end
         sp.reformatRange(insert_line, reformat_end)
+        if not sp.lines:
+            raise RuntimeError("The screenplay is empty after replacing the selection.")
+        sp.line = min(max(sp.line, 0), len(sp.lines) - 1)
+        sp.column = min(max(sp.column, 0), len(sp.lines[sp.line].text))
         sp.clearAutoComp()
         sp.markChanged()
     except Exception:

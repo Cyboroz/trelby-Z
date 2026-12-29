@@ -6,6 +6,7 @@ import pytest
 
 import tests.u as u
 import trelby.ai_context as ai_context
+import trelby.ai_rewrite as ai_rewrite
 import trelby.mcp_server as mcp_server
 import trelby.screenplay as screenplay
 from trelby.line import Line
@@ -243,6 +244,52 @@ def test_replace_dialogue_block_keeps_following_action_separate_and_undoable(
     assert [(line.lb, line.lt, line.text) for line in sp.lines] == before
     sp.redoCmd(None)
     assert [(line.lb, line.lt, line.text) for line in sp.lines] == after
+
+
+def test_replace_dialogue_block_at_eof_keeps_character_before_dialogue_and_undoes(
+    screenplay_fixture,
+):
+    sp = screenplay_fixture
+    sp.lines = [
+        Line(screenplay.LB_LAST, screenplay.SCENE, "INT. ROOM - NIGHT"),
+        Line(screenplay.LB_LAST, screenplay.CHARACTER, "JASON"),
+        Line(screenplay.LB_LAST, screenplay.DIALOGUE, "Old line one."),
+        Line(screenplay.LB_LAST, screenplay.DIALOGUE, "Old line two."),
+    ]
+    sp.setMark(2, 0)
+    sp.line, sp.column = 3, len(sp.lines[3].text)
+    before = [(line.lb, line.lt, line.text) for line in sp.lines]
+    blocks = ai_rewrite.parse_rewritten_blocks(
+        "A new line.",
+        "DIALOGUE",
+    )
+
+    _replace_selection_blocks(sp, blocks)
+    after = [(line.lb, line.lt, line.text) for line in sp.lines]
+
+    assert [(line.lt, line.text) for line in sp.lines] == [
+        (screenplay.SCENE, "INT. ROOM - NIGHT"),
+        (screenplay.CHARACTER, "JASON"),
+        (screenplay.DIALOGUE, "A new line."),
+    ]
+    assert sp.canUndo()
+    sp.undoCmd(None)
+    assert [(line.lb, line.lt, line.text) for line in sp.lines] == before
+    assert not sp.canUndo()
+
+
+def test_reformat_range_handles_end_inside_start_paragraph(screenplay_fixture):
+    sp = screenplay_fixture
+    sp.lines = [
+        Line(screenplay.LB_NONE, screenplay.DIALOGUE, "First line"),
+        Line(screenplay.LB_LAST, screenplay.DIALOGUE, "Second line"),
+    ]
+
+    sp.reformatRange(0, 1)
+
+    assert sp.lines
+    assert sp.lines[-1].lb == screenplay.LB_LAST
+    assert all(not hasattr(line, "reformatMarker") for line in sp.lines)
 
 
 @pytest.mark.parametrize("collapsed_mark", [False, True])

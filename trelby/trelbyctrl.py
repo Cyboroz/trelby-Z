@@ -9,6 +9,7 @@ import wx
 
 import trelby
 import trelby.autocompletiondlg as autocompletiondlg
+import trelby.ai_context as ai_context
 import trelby.cfgdlg as cfgdlg
 import trelby.config as config
 import trelby.dialoguechart as dialoguechart
@@ -531,9 +532,19 @@ class MyCtrl(wx.Control):
         has_selected_text = bool(
             selected and any(line.text for line in selected.lines)
         )
+        has_rewritable_cursor_line = False
+        if not has_selected_text and self.sp.lines:
+            try:
+                ai_context.get_active_block_range(self.sp.lines, self.sp.line)
+            except ValueError:
+                pass
+            else:
+                has_rewritable_cursor_line = True
         main_frame = self.gd.mainFrame
+        main_frame.aiRewritePosition = self.ClientToScreen(event.GetPosition())
         main_frame.setAIRewriteMenuEnabled(
-            main_frame.aiSettings.enabled and has_selected_text
+            main_frame.aiSettings.enabled
+            and (has_selected_text or has_rewritable_cursor_line)
         )
         self.PopupMenu(m)
 

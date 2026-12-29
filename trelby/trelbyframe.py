@@ -4,6 +4,7 @@ import copy
 import os
 import os.path
 import signal
+import traceback
 import webbrowser
 from functools import partial
 
@@ -1046,16 +1047,41 @@ class MyFrame(wx.Frame):
         self.aiSettings = settings
         ctrl = self.panel.ctrl
         sp = ctrl.sp
+        original_cursor = (sp.line, sp.column)
+        original_mark = sp.mark
+        auto_selection = False
+
+        def restore_auto_selection():
+            if auto_selection:
+                sp.line, sp.column = original_cursor
+                sp.mark = original_mark
+                ctrl.updateScreen()
+
         mark = sp.mark
         has_selection = mark is not None and (
             mark.line != sp.line or mark.column != sp.column
         )
-        selected = sp.getSelectedAsCD(False) if has_selection else None
-        if (
-            not settings.enabled
-            or selected is None
-            or not any(line.text for line in selected.lines)
-        ):
+        if not settings.enabled:
+            return
+
+        if has_selection:
+            selected = sp.getSelectedAsCD(False)
+        else:
+            try:
+                start_line, end_line = ai_context.get_active_block_range(
+                    sp.lines,
+                    sp.line,
+                )
+            except ValueError:
+                return
+            sp.setMark(start_line, 0)
+            sp.gotoPos(end_line, len(sp.lines[end_line].text))
+            auto_selection = True
+            ctrl.updateScreen()
+            selected = sp.getSelectedAsCD(False)
+
+        if selected is None or not any(line.text for line in selected.lines):
+            restore_auto_selection()
             return
 
         type_names = ai_context.line_type_names()
@@ -1063,6 +1089,7 @@ class MyFrame(wx.Frame):
         for line in selected.lines:
             line_type = type_names.get(line.lt)
             if line_type is None:
+                restore_auto_selection()
                 wx.MessageBox(
                     _("La selezione contiene un tipo di riga non supportato."),
                     _("Errore"),
@@ -1075,6 +1102,7 @@ class MyFrame(wx.Frame):
         default_line_type = selected_lines[0]["type"]
         context_budget = ai_config.get_context_budget(settings.context_profile)
         if len(selected_lines) > context_budget["max_lines"]:
+            restore_auto_selection()
             wx.MessageBox(
                 _(
                     "La selezione supera il limite del profilo contesto. Accorciala "
@@ -1124,21 +1152,32 @@ class MyFrame(wx.Frame):
                 limit=context_budget["sample_limit"],
             )["samples"]
 
-        dlg = ai_rewrite_dialog.AIRewriteDialog(
-            self,
-            selected_lines,
-            default_line_type,
-            settings,
-            scene_header=scene_header,
-            character_samples=character_samples,
-        )
+        rewrite_position = getattr(self, "aiRewritePosition", None)
+        self.aiRewritePosition = None
+        font_size = sp.cfg.fontSize * ctrl.zoomPercent / 100.0
         try:
-            result = dlg.ShowModal()
-            blocks = dlg.blocks
-        finally:
-            dlg.Destroy()
+            dlg = ai_rewrite_dialog.AIRewriteDialog(
+                self,
+                selected_lines,
+                default_line_type,
+                settings,
+                scene_header=scene_header,
+                character_samples=character_samples,
+                position=rewrite_position,
+                font_size=font_size,
+                settings_path=self.aiSettingsPath,
+            )
+            try:
+                result = dlg.ShowModal()
+                blocks = dlg.blocks
+            finally:
+                dlg.Destroy()
+        except Exception:
+            restore_auto_selection()
+            raise
 
         if result != wx.ID_OK or not blocks:
+            restore_auto_selection()
             return
 
         try:
@@ -1146,6 +1185,8 @@ class MyFrame(wx.Frame):
             ctrl.makeLineVisible(sp.line)
             ctrl.updateScreen()
         except Exception as exc:
+            traceback.print_exc()
+            restore_auto_selection()
             wx.MessageBox(
                 _("Impossibile applicare la riscrittura:\n{}").format(exc),
                 _("Errore"),

@@ -1,10 +1,10 @@
 import re
 
 _SYSTEM_PROMPT = (
-    "You are a screenplay editor. Rewrite only the selected text according "
-    "to the user's instruction. Preserve its meaning and screenplay voice. "
-    "Return only the rewritten text: no explanation, extra quotation marks, "
-    "labels, or Markdown."
+    "Rewrite only delimited text per instruction; context is reference. "
+    "Preserve meaning and screenplay voice. Output only the rewrite, without "
+    "explanation or Markdown. Do not repeat labels (Scene: or Character voice "
+    "samples:), delimiters, or instruction."
 )
 _LINE_TYPES = {
     "SCENE",
@@ -96,13 +96,17 @@ def build_rewrite_prompts(
         raise ValueError("instruction must be a non-empty string.")
 
     selected_text = _text_from_lines(selected_lines, "selected_lines")
-    user_prompt = "Instruction:\n{}\n\nSelected text:\n{}".format(
-        instruction.strip(), selected_text
-    )
+    required_sections = [
+        "<<<TEXT TO REWRITE>>>\n{}\n<<<END TEXT TO REWRITE>>>".format(
+            selected_text
+        ),
+        "<<<INSTRUCTION>>>\n{}\n<<<END INSTRUCTION>>>".format(instruction.strip()),
+    ]
+    required_prompt = "\n\n".join(required_sections)
     user_limit = max_chars - len(_SYSTEM_PROMPT)
     if user_limit <= 0:
         raise ValueError("max_chars is too small for a rewrite prompt.")
-    if len(user_prompt) > user_limit:
+    if len(required_prompt) > user_limit:
         raise ValueError(
             "The instruction and selection exceed the prompt size limit. "
             "Shorten the selection or use a larger context profile."
@@ -113,19 +117,28 @@ def build_rewrite_prompts(
         if not isinstance(scene_header, str):
             raise ValueError("scene_header must be a string or None.")
         if scene_header.strip():
-            optional_context.append(("Scene", scene_header.strip()))
+            optional_context.append(("SCENE CONTEXT", scene_header.strip()))
 
     samples = _sample_text(character_samples)
     if samples:
-        optional_context.append(("Character voice samples", samples))
+        optional_context.append(("CHARACTER VOICE SAMPLES", samples))
 
+    context_sections = []
     for label, content in optional_context:
-        section_prefix = "\n\n{}:\n".format(label)
-        remaining = user_limit - len(user_prompt) - len(section_prefix)
-        if remaining <= 0:
-            break
-        user_prompt += section_prefix + content[:remaining]
+        prefix = "<<<{}>>>\n".format(label)
+        suffix = "\n<<<END {}>>>".format(label)
+        available = (
+            user_limit
+            - len(required_prompt)
+            - sum(len(section) for section in context_sections)
+            - 2 * (len(context_sections) + 1)
+            - len(prefix)
+            - len(suffix)
+        )
+        if available > 0:
+            context_sections.append(prefix + content[:available] + suffix)
 
+    user_prompt = "\n\n".join(context_sections + [required_prompt])
     return _SYSTEM_PROMPT, user_prompt
 
 
@@ -137,14 +150,38 @@ def _normalize_line_type(default_line_type):
     raise ValueError("default_line_type must be a valid screenplay line type.")
 
 
-def parse_rewritten_blocks(raw_text, default_line_type):
+def _has_repetitive_run(values):
+    previous = None
+    count = 0
+    for value in values:
+        normalized = re.sub(r"[^\w]+", " ", value.casefold()).strip()
+        if len(normalized) < 8:
+            previous = None
+            count = 0
+        elif normalized == previous:
+            count += 1
+            if count >= 3:
+                return True
+        else:
+            previous = normalized
+            count = 1
+    return False
+
+
+def parse_rewritten_blocks(raw_text, default_line_type, max_chars=12000):
     """Clean model output and map each non-empty line to the original type."""
     if not isinstance(raw_text, str):
         raise ValueError("The model response must be text.")
+    if type(max_chars) is not int or max_chars <= 0:
+        raise ValueError("max_chars must be a positive integer.")
+    if len(raw_text) > max_chars:
+        raise ValueError(
+            "The model response exceeds the maximum length and may contain a "
+            "repetitive loop."
+        )
 
     line_type = _normalize_line_type(default_line_type)
     text = raw_text.strip()
-
     if text.startswith("```"):
         if text.count("```") < 2:
             raise ValueError("The model response appears truncated.")
@@ -175,6 +212,12 @@ def parse_rewritten_blocks(raw_text, default_line_type):
             cleaned_lines.append(_strip_outer_quotes(line.strip()))
 
     text = "\n".join(cleaned_lines)
+    sentences = re.split(r"(?<=[.!?])\s+|\n+", text)
+    if _has_repetitive_run(cleaned_lines) or _has_repetitive_run(sentences):
+        raise ValueError(
+            "The model response contains a repetitive loop and cannot be applied."
+        )
+
     lowered = text.casefold()
     if (
         not text
@@ -197,6 +240,11 @@ def parse_rewritten_blocks(raw_text, default_line_type):
 def classify_ai_error(exc):
     """Translate common local-model failures into actionable user messages."""
     message = str(exc).casefold()
+    if "max_tokens" in message and "reasoning" in message:
+        return (
+            "Il modello ha esaurito il limite di token durante il ragionamento "
+            "senza produrre testo. Aumenta il limite o prova un modello diverso."
+        )
     if any(
         marker in message
         for marker in (
@@ -261,11 +309,17 @@ def classify_ai_error(exc):
 
     if any(
         marker in message
-        for marker in ("model returned", "truncated", "invalid text")
+        for marker in (
+            "model returned",
+            "truncated",
+            "invalid text",
+            "repetitive loop",
+            "exceeds the maximum length",
+        )
     ):
         return (
-            "Il modello ha restituito una risposta vuota o non valida. Prova a "
-            "modificare l'istruzione o a generare di nuovo."
+            "Il modello ha restituito una risposta vuota, eccessiva o ripetitiva. "
+            "Prova a modificare l'istruzione o a generare di nuovo."
         )
 
     return (
