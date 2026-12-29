@@ -46,6 +46,39 @@ def test_build_rewrite_prompts_is_compact_and_includes_optional_context():
     assert "history" not in system_prompt + user_prompt.casefold()
 
 
+def test_summarize_rewrite_context_reports_only_included_context():
+    samples = [
+        {
+            "character": "MARA",
+            "lines": [{"text": "You call that a plan?"}],
+        },
+        {
+            "character": "MARA",
+            "lines": [{"text": "I have seen worse."}],
+        },
+    ]
+    system_prompt, user_prompt = ai_rewrite.build_rewrite_prompts(
+        [{"type": "DIALOGUE", "text": "Not today."}],
+        "Make it sharper.",
+        character_samples=samples[:1],
+        scene_header="INT. OFFICE - NIGHT",
+    )
+
+    summary = ai_rewrite.summarize_rewrite_context(
+        "balanced",
+        samples[:1],
+        system_prompt,
+        user_prompt,
+    )
+
+    assert "Profilo attivo: balanced" in summary
+    assert "intestazione scena: Sì" in summary
+    assert "esempi personaggio: 1" in summary
+    assert "trama/note: No" in summary
+    prompt_size = len(system_prompt) + len(user_prompt)
+    assert "{} caratteri (~{} token)".format(prompt_size, prompt_size // 4) in summary
+
+
 def test_get_active_block_range_expands_dialogue_without_neighbor_types():
     line_types = ai_context.line_type_ids()
     lines = [
@@ -262,6 +295,7 @@ def test_rewrite_dialog_applies_clamped_font_to_text_fields():
         status_text=Control(),
         preset_buttons=[Control()],
         cancel_button=Control(),
+        context_button=Control(),
         generate_button=Control(),
         apply_button=Control(),
     )
@@ -363,6 +397,11 @@ def test_rewrite_dialog_requests_reasoning_token_budget(monkeypatch):
         _update_controls=lambda: None,
         _OnGenerationComplete=lambda *args: None,
         _remember_selected_model=lambda provider, model_id: True,
+        _build_prompts=lambda: ai_rewrite.build_rewrite_prompts(
+            [{"type": "DIALOGUE", "text": "Original line."}],
+            "Make it sharper.",
+            max_chars=4000,
+        ),
     )
 
     AIRewriteDialog.OnGenerate(dialog)

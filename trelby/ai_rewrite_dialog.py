@@ -19,6 +19,176 @@ def _(text):
     return translator(text) if translator else text
 
 
+def _position_dialog_near(
+    dialog,
+    position,
+    width_ratio=0.43,
+    height_ratio=0.53,
+    min_width=620,
+    min_height=560,
+):
+    anchor = position if position is not None else wx.GetMousePosition()
+    display_count = wx.Display.GetCount()
+    if display_count <= 0:
+        return
+    display_index = wx.Display.GetFromPoint(anchor)
+    if display_index < 0 or display_index >= display_count:
+        display_index = 0
+    display = wx.Display(display_index)
+    area = display.GetClientArea()
+    width = min(
+        area.width,
+        max(min_width, int(area.width * width_ratio), dialog.GetMinSize().width),
+    )
+    height = min(
+        area.height,
+        max(
+            min_height,
+            int(area.height * height_ratio),
+            dialog.GetMinSize().height,
+        ),
+    )
+    dialog.SetMinSize(
+        (
+            min(width, max(min_width, dialog.GetMinSize().width)),
+            min(height, max(min_height, dialog.GetMinSize().height)),
+        )
+    )
+    dialog.SetSize((width, height))
+    dialog.Layout()
+
+    gap = 12
+    right = area.x + area.width
+    bottom = area.y + area.height
+    candidates = (
+        (anchor.x + gap, anchor.y + gap),
+        (anchor.x - width - gap, anchor.y + gap),
+        (anchor.x + gap, anchor.y - height - gap),
+        (anchor.x - width - gap, anchor.y - height - gap),
+    )
+    x, y = next(
+        (
+            (candidate_x, candidate_y)
+            for candidate_x, candidate_y in candidates
+            if area.x <= candidate_x
+            and candidate_x + width <= right
+            and area.y <= candidate_y
+            and candidate_y + height <= bottom
+        ),
+        (
+            min(max(anchor.x + gap, area.x), right - width),
+            min(max(anchor.y + gap, area.y), bottom - height),
+        ),
+    )
+    dialog.SetPosition((x, y))
+
+
+class RewriteContextDialog(wx.Dialog):
+    def __init__(self, parent, summary, prompts_text, font_size=None, position=None):
+        wx.Dialog.__init__(
+            self,
+            parent,
+            wx.ID_ANY,
+            _("Contesto inviato al modello"),
+            style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER,
+        )
+        self.prompts_text = prompts_text
+
+        root = wx.BoxSizer(wx.VERTICAL)
+        self.summary_label = wx.StaticText(self, wx.ID_ANY, summary)
+        self.summary_label.Wrap(1000)
+        root.Add(self.summary_label, 0, wx.EXPAND | wx.ALL, 10)
+
+        self.prompt_text = wx.TextCtrl(
+            self,
+            wx.ID_ANY,
+            value=prompts_text,
+            style=wx.TE_MULTILINE | wx.TE_READONLY,
+        )
+        root.Add(self.prompt_text, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 10)
+
+        buttons = wx.BoxSizer(wx.HORIZONTAL)
+        buttons.Add((1, 1), 1)
+        self.copy_button = wx.Button(self, wx.ID_ANY, _("Copia"))
+        self.close_button = wx.Button(self, wx.ID_CANCEL, _("Chiudi"))
+        buttons.Add(self.copy_button, 0, wx.RIGHT, 8)
+        buttons.Add(self.close_button, 0)
+        root.Add(buttons, 0, wx.EXPAND | wx.ALL, 10)
+
+        self._apply_font(font_size)
+        self.summary_label.Wrap(1000)
+        self.SetSizerAndFit(root)
+        size = self.GetSize()
+        self.SetMinSize((max(620, size.width), max(460, size.height)))
+        self.Layout()
+        _position_dialog_near(
+            self,
+            position,
+            width_ratio=0.65,
+            height_ratio=0.68,
+            min_width=620,
+            min_height=460,
+        )
+
+        self.Bind(wx.EVT_BUTTON, self.OnCopy, id=self.copy_button.GetId())
+        self.Bind(wx.EVT_BUTTON, self.OnClose, id=self.close_button.GetId())
+        self.Bind(wx.EVT_CLOSE, self.OnClose)
+
+    def _apply_font(self, font_size):
+        if (
+            font_size is None
+            or isinstance(font_size, bool)
+            or not isinstance(font_size, (int, float))
+        ):
+            self.font_size = None
+            return
+
+        self.font_size = max(10, min(24, int(round(font_size))))
+        controls = (
+            self.summary_label,
+            self.prompt_text,
+            self.copy_button,
+            self.close_button,
+        )
+        for control in controls:
+            font = control.GetFont()
+            font.SetPointSize(self.font_size)
+            control.SetFont(font)
+        self.prompt_text.SetMinSize((560, 320))
+
+    def OnCopy(self, event=None):
+        if not wx.TheClipboard.Open():
+            wx.MessageBox(
+                _("Impossibile aprire gli appunti."),
+                _("Errore"),
+                wx.OK | wx.ICON_ERROR,
+                self,
+            )
+            return
+
+        try:
+            wx.TheClipboard.Clear()
+            if not wx.TheClipboard.AddData(wx.TextDataObject(self.prompts_text)):
+                wx.MessageBox(
+                    _("Impossibile copiare il contesto negli appunti."),
+                    _("Errore"),
+                    wx.OK | wx.ICON_ERROR,
+                    self,
+                )
+            elif not wx.TheClipboard.Flush():
+                wx.MessageBox(
+                    _("Impossibile copiare il contesto negli appunti."),
+                    _("Errore"),
+                    wx.OK | wx.ICON_ERROR,
+                    self,
+                )
+        finally:
+            wx.TheClipboard.Close()
+
+    def OnClose(self, event=None):
+        self.EndModal(wx.ID_CANCEL)
+
+
 class AIRewriteDialog(wx.Dialog):
     def __init__(
         self,
@@ -130,10 +300,12 @@ class AIRewriteDialog(wx.Dialog):
         button_sizer = wx.BoxSizer(wx.HORIZONTAL)
         button_sizer.Add((1, 1), 1)
         self.cancel_button = wx.Button(self, wx.ID_CANCEL, _("Annulla"))
+        self.context_button = wx.Button(self, wx.ID_ANY, _("Mostra contesto..."))
         self.generate_button = wx.Button(self, wx.ID_ANY, _("Genera"))
         self.apply_button = wx.Button(self, wx.ID_OK, _("Applica"))
         self.apply_button.Disable()
         button_sizer.Add(self.cancel_button, 0, wx.RIGHT, 8)
+        button_sizer.Add(self.context_button, 0, wx.RIGHT, 8)
         button_sizer.Add(self.generate_button, 0, wx.RIGHT, 8)
         button_sizer.Add(self.apply_button, 0)
         root.Add(button_sizer, 0, wx.EXPAND | wx.ALL, 10)
@@ -150,6 +322,11 @@ class AIRewriteDialog(wx.Dialog):
         self.Bind(wx.EVT_TIMER, self.OnTimer, id=self.timer.GetId())
         self.Bind(wx.EVT_COMBOBOX, self.OnModelChanged, id=self.model_choice.GetId())
         self.Bind(wx.EVT_TEXT, self.OnInstructionChanged, id=self.instruction_entry.GetId())
+        self.Bind(
+            wx.EVT_BUTTON,
+            self.OnShowContext,
+            id=self.context_button.GetId(),
+        )
         self.Bind(wx.EVT_BUTTON, self.OnGenerate, id=self.generate_button.GetId())
         self.Bind(wx.EVT_BUTTON, self.OnApply, id=self.apply_button.GetId())
         self.Bind(wx.EVT_BUTTON, self.OnCancel, id=self.cancel_button.GetId())
@@ -181,6 +358,7 @@ class AIRewriteDialog(wx.Dialog):
             self.status_text,
             *self.preset_buttons,
             self.cancel_button,
+            self.context_button,
             self.generate_button,
             self.apply_button,
         )
@@ -199,51 +377,28 @@ class AIRewriteDialog(wx.Dialog):
             return None
         return self._model_options[selection]
 
+    def _context_samples(self):
+        return self.character_samples[: self.context_budget["sample_limit"]]
+
+    def _build_prompts(self):
+        system_prompt, user_prompt = ai_rewrite.build_rewrite_prompts(
+            self.selected_lines,
+            self.instruction_entry.GetValue(),
+            character_samples=self._context_samples(),
+            scene_header=self.scene_header,
+            max_chars=self.context_budget["max_lines"] * 400,
+        )
+        return system_prompt, user_prompt
+
     def _position_near(self, position):
-        anchor = position if position is not None else wx.GetMousePosition()
-        display_count = wx.Display.GetCount()
-        if display_count <= 0:
-            return
-        display_index = wx.Display.GetFromPoint(anchor)
-        if display_index < 0 or display_index >= display_count:
-            display_index = 0
-        display = wx.Display(display_index)
-
-        area = display.GetClientArea()
-        min_width = max(620, self.GetMinSize().width)
-        min_height = max(560, self.GetMinSize().height)
-        width = min(area.width, max(min_width, int(area.width * 0.43)))
-        height = min(area.height, max(min_height, int(area.height * 0.53)))
-        min_width = min(min_width, width)
-        min_height = min(min_height, height)
-        self.SetMinSize((min_width, min_height))
-        self.SetSize((width, height))
-        self.Layout()
-
-        gap = 12
-        right = area.x + area.width
-        bottom = area.y + area.height
-        candidates = (
-            (anchor.x + gap, anchor.y + gap),
-            (anchor.x - width - gap, anchor.y + gap),
-            (anchor.x + gap, anchor.y - height - gap),
-            (anchor.x - width - gap, anchor.y - height - gap),
+        _position_dialog_near(
+            self,
+            position,
+            width_ratio=0.43,
+            height_ratio=0.53,
+            min_width=620,
+            min_height=560,
         )
-        x, y = next(
-            (
-                (candidate_x, candidate_y)
-                for candidate_x, candidate_y in candidates
-                if area.x <= candidate_x
-                and candidate_x + width <= right
-                and area.y <= candidate_y
-                and candidate_y + height <= bottom
-            ),
-            (
-                min(max(anchor.x + gap, area.x), right - width),
-                min(max(anchor.y + gap, area.y), bottom - height),
-            ),
-        )
-        self.SetPosition((x, y))
 
     def _remember_selected_model(self, provider, model_id):
         if not self.settings_path:
@@ -268,6 +423,7 @@ class AIRewriteDialog(wx.Dialog):
     def _update_controls(self):
         self.model_choice.Enable(not self._busy and not self._discovering)
         self.instruction_entry.Enable(not self._busy)
+        self.context_button.Enable(not self._busy)
         for button in self.preset_buttons:
             button.Enable(not self._busy)
         self.generate_button.Enable(
@@ -361,6 +517,38 @@ class AIRewriteDialog(wx.Dialog):
             )
         self._update_controls()
 
+    def OnShowContext(self, event=None):
+        try:
+            system_prompt, user_prompt = self._build_prompts()
+        except ValueError as exc:
+            self.status_text.SetValue(ai_rewrite.classify_ai_error(exc))
+            return
+
+        samples = self._context_samples()
+        prompts_text = (
+            "SYSTEM PROMPT\n{}\n\nUSER PROMPT\n{}".format(
+                system_prompt,
+                user_prompt,
+            )
+        )
+        summary = ai_rewrite.summarize_rewrite_context(
+            self.settings.context_profile,
+            samples,
+            system_prompt,
+            user_prompt,
+        )
+        dialog = RewriteContextDialog(
+            self,
+            summary,
+            prompts_text,
+            font_size=self.font_size,
+            position=wx.GetMousePosition(),
+        )
+        try:
+            dialog.ShowModal()
+        finally:
+            dialog.Destroy()
+
     def OnModelChanged(self, event=None):
         self._update_controls()
 
@@ -406,15 +594,7 @@ class AIRewriteDialog(wx.Dialog):
 
         provider, base_url, model = selected_model
         try:
-            system_prompt, user_prompt = ai_rewrite.build_rewrite_prompts(
-                self.selected_lines,
-                self.instruction_entry.GetValue(),
-                character_samples=self.character_samples[
-                    : self.context_budget["sample_limit"]
-                ],
-                scene_header=self.scene_header,
-                max_chars=self.context_budget["max_lines"] * 400,
-            )
+            system_prompt, user_prompt = self._build_prompts()
         except ValueError as exc:
             self.status_text.SetValue(ai_rewrite.classify_ai_error(exc))
             return

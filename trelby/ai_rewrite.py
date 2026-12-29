@@ -142,6 +142,65 @@ def build_rewrite_prompts(
     return _SYSTEM_PROMPT, user_prompt
 
 
+def _prompt_section_text(prompt, section_name):
+    start_marker = "<<<{}>>>\n".format(section_name)
+    end_marker = "\n<<<END {}>>>".format(section_name)
+    start = prompt.find(start_marker)
+    if start < 0:
+        return ""
+    start += len(start_marker)
+    end = prompt.find(end_marker, start)
+    if end < 0:
+        return ""
+    return prompt[start:end]
+
+
+def summarize_rewrite_context(profile, character_samples, system_prompt, user_prompt):
+    """Summarize the optional context and size of prompts already built."""
+    if not isinstance(profile, str) or not profile.strip():
+        raise ValueError("profile must be a non-empty string.")
+    if not isinstance(system_prompt, str) or not isinstance(user_prompt, str):
+        raise ValueError("Prompts must be strings.")
+
+    if isinstance(character_samples, dict):
+        character_samples = character_samples.get("samples", [])
+    if not isinstance(character_samples, (list, tuple)):
+        raise ValueError("character_samples must be a list.")
+
+    included_sample_text = _prompt_section_text(
+        user_prompt,
+        "CHARACTER VOICE SAMPLES",
+    )
+    remaining_sample_text = included_sample_text
+    included_sample_count = 0
+    for sample in character_samples:
+        sample_text = _sample_text([sample])
+        if not sample_text:
+            continue
+        position = remaining_sample_text.find(sample_text)
+        if position >= 0:
+            included_sample_count += 1
+            remaining_sample_text = remaining_sample_text[
+                position + len(sample_text) :
+            ]
+
+    character_count = len(system_prompt) + len(user_prompt)
+    return (
+        "Profilo attivo: {}\n"
+        "Incluso: intestazione scena: {}; esempi personaggio: {}; "
+        "trama/note: No (non incluse nel payload).\n"
+        "Dimensione stimata: {} caratteri (~{} token)."
+    ).format(
+        profile.strip(),
+        "Sì"
+        if _prompt_section_text(user_prompt, "SCENE CONTEXT")
+        else "No",
+        included_sample_count,
+        character_count,
+        character_count // 4,
+    )
+
+
 def _normalize_line_type(default_line_type):
     if isinstance(default_line_type, str):
         line_type = default_line_type.strip().upper()
