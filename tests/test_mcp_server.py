@@ -162,6 +162,89 @@ def test_replace_selection_blocks_is_one_undoable_multiline_replacement(
     assert [(line.lb, line.lt, line.text) for line in sp.lines] == after
 
 
+def test_replace_selection_blocks_preserves_every_dialogue_line_type(
+    screenplay_fixture,
+):
+    sp = screenplay_fixture
+    sp.lines = [
+        Line(screenplay.LB_LAST, screenplay.SCENE, "INT. ROOM - NIGHT"),
+        Line(screenplay.LB_LAST, screenplay.ACTION, "Prefix removed"),
+    ]
+    sp.line, sp.column = 1, len(sp.lines[1].text) - 1
+    sp.setMark(1, 7)
+    before = [(line.lb, line.lt, line.text) for line in sp.lines]
+
+    _replace_selection_blocks(
+        sp,
+        [
+            {"type": "DIALOGUE", "text": "First dialogue line."},
+            {"type": "DIALOGUE", "text": "Second dialogue line."},
+        ],
+    )
+    after = [(line.lb, line.lt, line.text) for line in sp.lines]
+
+    dialogue_lines = sp.lines[1:]
+    assert [line.lt for line in dialogue_lines] == [
+        screenplay.DIALOGUE,
+        screenplay.DIALOGUE,
+    ]
+    assert [line.text for line in dialogue_lines] == [
+        "Prefix First dialogue line.",
+        "Second dialogue line.",
+    ]
+    sp.undoCmd(None)
+    assert [(line.lb, line.lt, line.text) for line in sp.lines] == before
+    sp.redoCmd(None)
+    assert [(line.lb, line.lt, line.text) for line in sp.lines] == after
+
+
+def test_replace_dialogue_block_keeps_following_action_separate_and_undoable(
+    screenplay_fixture,
+):
+    sp = screenplay_fixture
+    sp.lines = [
+        Line(screenplay.LB_LAST, screenplay.SCENE, "INT. ROOM - NIGHT"),
+        Line(screenplay.LB_LAST, screenplay.CHARACTER, "JASON"),
+        Line(screenplay.LB_LAST, screenplay.DIALOGUE, "Old line one."),
+        Line(screenplay.LB_LAST, screenplay.DIALOGUE, "Old line two."),
+        Line(screenplay.LB_LAST, screenplay.DIALOGUE, "Old line three."),
+        Line(screenplay.LB_LAST, screenplay.DIALOGUE, "Old line four."),
+        Line(
+            screenplay.LB_LAST,
+            screenplay.ACTION,
+            "Jason turns the TV off.",
+        ),
+    ]
+    sp.setMark(2, 0)
+    sp.line, sp.column = 5, len(sp.lines[5].text) - 1
+    before = [(line.lb, line.lt, line.text) for line in sp.lines]
+
+    _replace_selection_blocks(
+        sp,
+        [{"type": "DIALOGUE", "text": "Cataclysmic act of vandalism."}],
+    )
+    after = [(line.lb, line.lt, line.text) for line in sp.lines]
+
+    dialogue_lines = [
+        line for line in sp.lines if line.text == "Cataclysmic act of vandalism."
+    ]
+    assert len(dialogue_lines) == 1
+    assert all(line.lt == screenplay.DIALOGUE for line in dialogue_lines)
+    assert [
+        (line.text, line.lt)
+        for line in sp.lines
+        if line.text == "Jason turns the TV off."
+    ] == [("Jason turns the TV off.", screenplay.ACTION)]
+    assert sp.lines[sp.lines.index(dialogue_lines[0]) + 1].text == (
+        "Jason turns the TV off."
+    )
+
+    sp.undoCmd(None)
+    assert [(line.lb, line.lt, line.text) for line in sp.lines] == before
+    sp.redoCmd(None)
+    assert [(line.lb, line.lt, line.text) for line in sp.lines] == after
+
+
 @pytest.mark.parametrize("collapsed_mark", [False, True])
 def test_replace_selection_blocks_requires_active_selection_without_side_effects(
     screenplay_fixture, collapsed_mark

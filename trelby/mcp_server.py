@@ -175,10 +175,50 @@ def _replace_selection_blocks(sp, blocks):
     add_undo = sp.addUndo
     discarded_undo_records = []
     try:
-        # Delete and paste each add undo records; commit one combined snapshot.
+        # Delete adds an undo record; commit the replacement as one snapshot.
         sp.addUndo = discarded_undo_records.append
         sp.getSelectedAsCD(True)
-        sp.paste(lines)
+
+        import trelby.screenplay as screenplay
+        from trelby.line import Line
+
+        insert_line = sp.line
+        anchor = sp.lines[insert_line]
+        prefix = anchor.text[: sp.column]
+        suffix = anchor.text[sp.column :]
+        separate_suffix = bool(suffix and lines[-1].lt != anchor.lt)
+        cursor_column = None
+        if not sp.isFirstLineOfElem(insert_line):
+            sp.lines[insert_line - 1].lb = screenplay.LB_LAST
+
+        if prefix:
+            lines[0].text = prefix + lines[0].text
+
+        if lines[-1].lt == anchor.lt:
+            cursor_column = len(lines[-1].text)
+            lines[-1].text += suffix
+            lines[-1].lb = anchor.lb
+
+        replacement_lines = list(lines)
+        if separate_suffix:
+            replacement_lines.append(Line(anchor.lb, anchor.lt, suffix))
+
+        sp.lines[insert_line : insert_line + 1] = replacement_lines
+        inserted_end = insert_line + len(lines) - 1
+        sp.line = inserted_end
+        sp.column = (
+            cursor_column
+            if cursor_column is not None
+            else len(sp.lines[inserted_end].text)
+        )
+
+        if separate_suffix:
+            reformat_end = sp.getParaLastIndexFromLine(inserted_end + 1)
+        else:
+            reformat_end = inserted_end
+        sp.reformatRange(insert_line, reformat_end)
+        sp.clearAutoComp()
+        sp.markChanged()
     except Exception:
         replacement_undo.setAfter(sp)
         replacement_undo.undo(sp)
