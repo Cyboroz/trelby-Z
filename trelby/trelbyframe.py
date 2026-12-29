@@ -12,6 +12,8 @@ import wx.svg
 
 import trelby
 import trelby.ai_config as ai_config
+import trelby.ai_context as ai_context
+import trelby.ai_rewrite_dialog as ai_rewrite_dialog
 import trelby.ai_settings_dialog as ai_settings_dialog
 import trelby.charmapdlg as charmapdlg
 import trelby.commandsdlg as commandsdlg
@@ -286,6 +288,7 @@ class MyFrame(wx.Frame):
         # see OnRightDown
         self.rightClickMenu = wx.Menu()
         self.rightClickMenuWithCut = wx.Menu()
+        self.aiRewriteMenuItems = []
 
         for m in (self.rightClickMenu, self.rightClickMenuWithCut):
             tmp = wx.Menu()
@@ -308,6 +311,10 @@ class MyFrame(wx.Frame):
                 m.Append(ID_EDIT_COPY, _("Copy"))
 
             m.Append(ID_EDIT_PASTE, _("Paste"))
+            m.AppendSeparator()
+            self.aiRewriteMenuItems.append(
+                m.Append(ID_EDIT_REWRITE_AI, _("Riscrivi con AI..."))
+            )
 
             self.Bind(wx.EVT_MENU, self.OnNewScript, id=ID_FILE_NEW)
             self.Bind(wx.EVT_MENU, self.OnOpen, id=ID_FILE_OPEN)
@@ -385,6 +392,8 @@ class MyFrame(wx.Frame):
             self.Bind(wx.EVT_MENU, self.OnHelpCommands, id=ID_HELP_COMMANDS)
             self.Bind(wx.EVT_MENU, self.OnHelpManual, id=ID_HELP_MANUAL)
             self.Bind(wx.EVT_MENU, self.OnAbout, id=ID_HELP_ABOUT)
+
+        self.Bind(wx.EVT_MENU, self.OnAIRewrite, id=ID_EDIT_REWRITE_AI)
 
         self.Bind(
             wx.EVT_MENU_RANGE,
@@ -1026,6 +1035,123 @@ class MyFrame(wx.Frame):
         self.mcpServer = server
         self.mcpMenuItem.SetItemLabel(_("Stop MCP Server"))
         self.statusCtrl.SetMcpUrl(server.url)
+
+    def setAIRewriteMenuEnabled(self, enabled):
+        enabled = bool(enabled and self.aiSettings.enabled)
+        for item in self.aiRewriteMenuItems:
+            item.Enable(enabled)
+
+    def OnAIRewrite(self, event=None):
+        settings = ai_config.load_ai_settings(self.aiSettingsPath)
+        self.aiSettings = settings
+        ctrl = self.panel.ctrl
+        sp = ctrl.sp
+        mark = sp.mark
+        has_selection = mark is not None and (
+            mark.line != sp.line or mark.column != sp.column
+        )
+        selected = sp.getSelectedAsCD(False) if has_selection else None
+        if (
+            not settings.enabled
+            or selected is None
+            or not any(line.text for line in selected.lines)
+        ):
+            return
+
+        type_names = ai_context.line_type_names()
+        selected_lines = []
+        for line in selected.lines:
+            line_type = type_names.get(line.lt)
+            if line_type is None:
+                wx.MessageBox(
+                    _("La selezione contiene un tipo di riga non supportato."),
+                    _("Errore"),
+                    wx.OK | wx.ICON_ERROR,
+                    self,
+                )
+                return
+            selected_lines.append({"type": line_type, "text": line.text})
+
+        default_line_type = selected_lines[0]["type"]
+        context_budget = ai_config.get_context_budget(settings.context_profile)
+        if len(selected_lines) > context_budget["max_lines"]:
+            wx.MessageBox(
+                _(
+                    "La selezione supera il limite del profilo contesto. Accorciala "
+                    "oppure scegli un profilo più esteso nelle impostazioni AI."
+                ),
+                _("Selezione troppo lunga"),
+                wx.OK | wx.ICON_INFORMATION,
+                self,
+            )
+            return
+
+        selection_context = ai_context.get_selection_context(
+            sp,
+            lines_before=0,
+            lines_after=0,
+        )
+        scene_header = selection_context["current_scene"]
+
+        character_name = next(
+            (
+                line.text.strip()
+                for line in selected.lines
+                if line.lt == ai_context.line_type_ids()["CHARACTER"]
+                and line.text.strip()
+            ),
+            None,
+        )
+        if character_name is None:
+            marked_lines = sp.getMarkedLines()
+            if marked_lines:
+                for index in range(marked_lines[0], -1, -1):
+                    line = sp.lines[index]
+                    if line.lt == ai_context.line_type_ids()["SCENE"]:
+                        break
+                    if (
+                        line.lt == ai_context.line_type_ids()["CHARACTER"]
+                        and line.text.strip()
+                    ):
+                        character_name = line.text.strip()
+                        break
+
+        character_samples = []
+        if character_name:
+            character_samples = ai_context.get_character_samples(
+                sp,
+                character_name,
+                limit=context_budget["sample_limit"],
+            )["samples"]
+
+        dlg = ai_rewrite_dialog.AIRewriteDialog(
+            self,
+            selected_lines,
+            default_line_type,
+            settings,
+            scene_header=scene_header,
+            character_samples=character_samples,
+        )
+        try:
+            result = dlg.ShowModal()
+            blocks = dlg.blocks
+        finally:
+            dlg.Destroy()
+
+        if result != wx.ID_OK or not blocks:
+            return
+
+        try:
+            mcp_server._replace_selection_blocks(sp, blocks)
+            ctrl.makeLineVisible(sp.line)
+            ctrl.updateScreen()
+        except Exception as exc:
+            wx.MessageBox(
+                _("Impossibile applicare la riscrittura:\n{}").format(exc),
+                _("Errore"),
+                wx.OK | wx.ICON_ERROR,
+                self,
+            )
 
     def OnAISettings(self, event=None):
         dlg = ai_settings_dialog.AISettingsDialog(self, self.aiSettingsPath)

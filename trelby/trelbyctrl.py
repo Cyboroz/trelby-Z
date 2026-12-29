@@ -523,6 +523,18 @@ class MyCtrl(wx.Control):
                 self.sp.gotoPos(line, col, False)
                 self.updateScreen()
 
+        mark = self.sp.mark
+        has_selection = mark is not None and (
+            mark.line != self.sp.line or mark.column != self.sp.column
+        )
+        selected = self.sp.getSelectedAsCD(False) if has_selection else None
+        has_selected_text = bool(
+            selected and any(line.text for line in selected.lines)
+        )
+        main_frame = self.gd.mainFrame
+        main_frame.setAIRewriteMenuEnabled(
+            main_frame.aiSettings.enabled and has_selected_text
+        )
         self.PopupMenu(m)
 
     def OnMouseWheel(self, event):
