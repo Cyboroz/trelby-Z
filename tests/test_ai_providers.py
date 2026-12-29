@@ -55,6 +55,7 @@ def test_list_lmstudio_models_parses_api_v1_response(monkeypatch):
             loaded=True,
             size_bytes=2048,
             details="Model A",
+            instance_id="instance-a",
         ),
         ai_providers.ModelInfo(id="publisher/model-b", provider="lmstudio"),
     ]
@@ -157,7 +158,12 @@ def test_unified_load_and_unload_dispatch_to_both_providers(monkeypatch):
         context_length=4096,
         timeout=30,
     )
-    ai_providers.unload_model("lmstudio", "http://lmstudio", "model-a")
+    ai_providers.unload_model(
+        "lmstudio",
+        "http://lmstudio",
+        "model-a",
+        instance_id="instance-a",
+    )
     ai_providers.load_model(
         "ollama",
         "http://ollama",
@@ -176,7 +182,7 @@ def test_unified_load_and_unload_dispatch_to_both_providers(monkeypatch):
         (
             "http://lmstudio/api/v1/models/unload",
             "POST",
-            {"model": "model-a"},
+            {"instance_id": "instance-a"},
             ai_providers.REQUEST_TIMEOUT,
         ),
         (
@@ -199,6 +205,48 @@ def test_unified_load_and_unload_dispatch_to_both_providers(monkeypatch):
                 "keep_alive": 0,
                 "stream": False,
             },
+            ai_providers.REQUEST_TIMEOUT,
+        ),
+    ]
+
+
+def test_unload_lmstudio_model_discovers_loaded_instance_id(monkeypatch):
+    requests = []
+
+    def urlopen(request, timeout):
+        requests.append(
+            (
+                request.full_url,
+                json.loads(request.data.decode("utf-8")) if request.data else None,
+                timeout,
+            )
+        )
+        if request.full_url.endswith("/api/v1/models"):
+            return json_response(
+                {
+                    "models": [
+                        {
+                            "id": "model-a",
+                            "loaded_instances": [{"id": "instance-a"}],
+                        }
+                    ]
+                }
+            )
+        return json_response({"status": "ok"})
+
+    monkeypatch.setattr(ai_providers.urllib.request, "urlopen", urlopen)
+
+    ai_providers.unload_lmstudio_model("http://lmstudio", "model-a")
+
+    assert requests == [
+        (
+            "http://lmstudio/api/v1/models",
+            None,
+            ai_providers.DISCOVERY_TIMEOUT,
+        ),
+        (
+            "http://lmstudio/api/v1/models/unload",
+            {"instance_id": "instance-a"},
             ai_providers.REQUEST_TIMEOUT,
         ),
     ]

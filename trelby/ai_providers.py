@@ -21,6 +21,7 @@ class ModelInfo:
     loaded: bool = False
     size_bytes: int | None = None
     details: str = ""
+    instance_id: str | None = None
 
 
 @dataclass
@@ -140,13 +141,27 @@ def _lmstudio_models(data, default_loaded=False):
             raise RuntimeError("LM Studio returned a model without an id.")
 
         if isinstance(model.get("loaded_instances"), list):
-            loaded = bool(model["loaded_instances"])
+            loaded_instances = model["loaded_instances"]
+            loaded = bool(loaded_instances)
+            instance_id = next(
+                (
+                    instance["id"].strip()
+                    for instance in loaded_instances
+                    if isinstance(instance, dict)
+                    and isinstance(instance.get("id"), str)
+                    and instance["id"].strip()
+                ),
+                None,
+            )
         elif "loaded" in model:
             loaded = bool(model["loaded"])
+            instance_id = None
         elif isinstance(model.get("state"), str):
             loaded = model["state"].casefold() in ("loaded", "active", "running")
+            instance_id = None
         else:
             loaded = default_loaded
+            instance_id = None
 
         results.append(
             ModelInfo(
@@ -155,6 +170,7 @@ def _lmstudio_models(data, default_loaded=False):
                 loaded=loaded,
                 size_bytes=_model_size(model),
                 details=_model_details(model),
+                instance_id=instance_id,
             )
         )
     return results
@@ -193,12 +209,41 @@ def load_lmstudio_model(
     )
 
 
-def unload_lmstudio_model(base_url, model_id, timeout=REQUEST_TIMEOUT):
+def unload_lmstudio_model(
+    base_url,
+    model_id,
+    instance_id=None,
+    timeout=REQUEST_TIMEOUT,
+):
+    model_id = _model_id(model_id)
+    _validate_timeout(timeout)
+    if instance_id is None:
+        models = list_lmstudio_models(
+            base_url,
+            timeout=min(timeout, DISCOVERY_TIMEOUT),
+        )
+        matching_model = next(
+            (
+                model
+                for model in models
+                if model.id == model_id and model.loaded and model.instance_id
+            ),
+            None,
+        )
+        if matching_model is None:
+            raise RuntimeError(
+                "LM Studio model {!r} is not loaded or has no active "
+                "instance id.".format(model_id)
+            )
+        instance_id = matching_model.instance_id
+    elif not isinstance(instance_id, str) or not instance_id.strip():
+        raise ValueError("instance_id must be a non-empty string.")
+
     return _request_json(
         base_url,
         "/api/v1/models/unload",
         method="POST",
-        payload={"model": _model_id(model_id)},
+        payload={"instance_id": instance_id.strip()},
         timeout=timeout,
     )
 

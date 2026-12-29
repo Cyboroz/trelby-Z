@@ -36,6 +36,7 @@ class AISettingsDialog(wx.Dialog):
         }
         self._active_provider = self.settings.provider
         self._model_ids = []
+        self._models_by_id = {}
 
         root = wx.BoxSizer(wx.VERTICAL)
 
@@ -122,9 +123,18 @@ class AISettingsDialog(wx.Dialog):
         )
         grid.Add(self.context_choice, 1, wx.EXPAND)
 
-        self.provider_status = wx.StaticText(base_box, wx.ID_ANY, "")
-        grid.Add(self.provider_status, 0, wx.TOP, 2)
-        grid.Add((1, 1))
+        grid.Add(
+            wx.StaticText(base_box, wx.ID_ANY, _("Stato:")),
+            0,
+            wx.ALIGN_CENTER_VERTICAL,
+        )
+        self.provider_status = wx.TextCtrl(
+            base_box,
+            wx.ID_ANY,
+            style=wx.TE_MULTILINE | wx.TE_READONLY,
+        )
+        self.provider_status.SetMinSize((-1, 60))
+        grid.Add(self.provider_status, 1, wx.EXPAND)
 
         base_sizer.Add(grid, 1, wx.EXPAND | wx.ALL, 8)
         root.Add(base_sizer, 0, wx.EXPAND | wx.ALL, 8)
@@ -248,9 +258,10 @@ class AISettingsDialog(wx.Dialog):
         self._active_provider = self._provider()
         self.url_entry.SetValue(self._url_by_provider[self._active_provider])
         self._model_ids = []
+        self._models_by_id = {}
         self.model_combo.SetItems([])
         self._update_model_buttons()
-        self.provider_status.SetLabel("")
+        self.provider_status.SetValue("")
 
     def OnURLChanged(self, event=None):
         self._url_by_provider[self._provider()] = self.url_entry.GetValue().strip()
@@ -275,7 +286,7 @@ class AISettingsDialog(wx.Dialog):
         urls[provider] = current_url
         selected_model = self._selected_model() or self.settings.model_id
         self._set_busy(True)
-        self.provider_status.SetLabel(_("Ricerca dei modelli in corso..."))
+        self.provider_status.SetValue(_("Ricerca dei modelli in corso..."))
 
         def worker():
             try:
@@ -311,7 +322,7 @@ class AISettingsDialog(wx.Dialog):
             return
         self._set_busy(False)
         if error:
-            self.provider_status.SetLabel(
+            self.provider_status.SetValue(
                 _("Impossibile aggiornare i modelli: {}").format(error)
             )
             return
@@ -319,13 +330,15 @@ class AISettingsDialog(wx.Dialog):
         status = next((item for item in statuses if item.provider == provider), None)
         if status is None or not status.reachable:
             message = status.error if status else _("Provider non disponibile.")
-            self.provider_status.SetLabel(message)
+            self.provider_status.SetValue(message)
             self._model_ids = []
+            self._models_by_id = {}
             self.model_combo.SetItems([])
             self._update_model_buttons()
             return
 
         self._model_ids = [model.id for model in status.models]
+        self._models_by_id = {model.id: model for model in status.models}
         labels = [
             model.id + (_(" (caricato)") if model.loaded else "")
             for model in status.models
@@ -335,7 +348,7 @@ class AISettingsDialog(wx.Dialog):
             self.model_combo.SetSelection(self._model_ids.index(selected_model))
         elif self._model_ids:
             self.model_combo.SetSelection(0)
-        self.provider_status.SetLabel(
+        self.provider_status.SetValue(
             _("{} modelli disponibili presso {}").format(
                 len(status.models), base_url
             )
@@ -356,9 +369,15 @@ class AISettingsDialog(wx.Dialog):
         model_id = self._selected_model()
         if not model_id:
             return
+        model = self._models_by_id.get(model_id)
+        instance_id = (
+            model.instance_id
+            if provider == "lmstudio" and model is not None
+            else None
+        )
 
         self._set_busy(True)
-        self.provider_status.SetLabel(
+        self.provider_status.SetValue(
             _("Operazione sul modello in corso...")
         )
 
@@ -367,7 +386,15 @@ class AISettingsDialog(wx.Dialog):
                 if action == "load":
                     ai_providers.load_model(provider, base_url, model_id)
                 else:
-                    ai_providers.unload_model(provider, base_url, model_id)
+                    kwargs = {}
+                    if instance_id:
+                        kwargs["instance_id"] = instance_id
+                    ai_providers.unload_model(
+                        provider,
+                        base_url,
+                        model_id,
+                        **kwargs,
+                    )
                 error = None
             except Exception as exc:
                 error = str(exc)
@@ -380,12 +407,12 @@ class AISettingsDialog(wx.Dialog):
             return
         self._set_busy(False)
         if error:
-            self.provider_status.SetLabel(
+            self.provider_status.SetValue(
                 _("Operazione non riuscita: {}").format(error)
             )
             return
         label = _("Modello caricato.") if action == "load" else _("Modello scaricato.")
-        self.provider_status.SetLabel(label)
+        self.provider_status.SetValue(label)
         self.OnRefreshModels()
 
     def _settings_from_controls(self):
