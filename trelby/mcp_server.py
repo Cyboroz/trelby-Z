@@ -169,6 +169,7 @@ class MCPServer:
         self.mcp.tool()(self.get_script_context)
         self.mcp.tool()(self.insert_script_blocks)
         self.mcp.tool()(self.get_character_samples)
+        self.mcp.tool()(self.get_scene_context)
         self.mcp.tool()(self.get_selection_context)
 
         self._thread = None
@@ -215,6 +216,15 @@ class MCPServer:
                 self.frame.panel.ctrl.sp,
                 character_name,
                 limit,
+            )
+        )
+
+    def get_scene_context(self, scene_line=None):
+        """Return the scene containing the cursor or the specified line."""
+        return run_on_main_thread(
+            lambda: ai_context.get_scene_context(
+                self.frame.panel.ctrl.sp,
+                scene_line,
             )
         )
 

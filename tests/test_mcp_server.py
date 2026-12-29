@@ -419,3 +419,158 @@ def test_character_samples_is_read_only_and_mcp_tool_uses_main_thread(
     assert (sp.line, sp.column) == before_cursor
     assert (sp.mark.line, sp.mark.column) == before_mark
     assert (sp.firstUndo, sp.lastUndo, sp.currentUndo, sp.undoMemoryUsed) == before_undo
+
+
+@pytest.mark.parametrize(
+    ("cursor_line", "expected_start", "expected_end", "expected_header"),
+    [
+        (2, 0, 3, "INT. KITCHEN - NIGHT"),
+        (5, 4, 7, "INT. HALL - DAY"),
+        (9, 8, 9, "EXT. STREET - NIGHT"),
+    ],
+)
+def test_scene_context_returns_scene_containing_cursor(
+    screenplay_fixture, cursor_line, expected_start, expected_end, expected_header
+):
+    sp = screenplay_fixture
+    sp.lines = [
+        Line(screenplay.LB_LAST, screenplay.SCENE, "INT. KITCHEN - NIGHT"),
+        Line(screenplay.LB_LAST, screenplay.CHARACTER, "MAYA"),
+        Line(screenplay.LB_LAST, screenplay.DIALOGUE, "We should go."),
+        Line(screenplay.LB_LAST, screenplay.ACTION, "She stands."),
+        Line(screenplay.LB_LAST, screenplay.SCENE, "INT. HALL - DAY"),
+        Line(screenplay.LB_LAST, screenplay.CHARACTER, "JON"),
+        Line(screenplay.LB_LAST, screenplay.CHARACTER, "Maya (V.O.)"),
+        Line(screenplay.LB_LAST, screenplay.DIALOGUE, "Wait."),
+        Line(screenplay.LB_LAST, screenplay.SCENE, "EXT. STREET - NIGHT"),
+        Line(screenplay.LB_LAST, screenplay.ACTION, "Rain falls."),
+    ]
+    sp.line = cursor_line
+
+    context = ai_context.get_scene_context(sp)
+
+    assert context["scene_header"] == expected_header
+    assert context["start_line"] == expected_start
+    assert context["end_line"] == expected_end
+    assert context["cursor_line"] == cursor_line
+    assert [line["index"] for line in context["lines"]] == list(
+        range(expected_start, expected_end + 1)
+    )
+    if expected_start == 4:
+        assert context["characters"] == ["JON", "Maya"]
+
+
+def test_scene_context_accepts_internal_line_index_and_keeps_cursor(
+    screenplay_fixture,
+):
+    sp = screenplay_fixture
+    sp.lines = [
+        Line(screenplay.LB_LAST, screenplay.SCENE, "INT. OFFICE - DAY"),
+        Line(screenplay.LB_LAST, screenplay.ACTION, "An empty desk."),
+        Line(screenplay.LB_LAST, screenplay.CHARACTER, "RILEY"),
+        Line(screenplay.LB_LAST, screenplay.DIALOGUE, "Hello?"),
+        Line(screenplay.LB_LAST, screenplay.SCENE, "EXT. PARK - DAY"),
+    ]
+    sp.line = 1
+
+    context = ai_context.get_scene_context(sp, scene_line=3)
+
+    assert context["scene_header"] == "INT. OFFICE - DAY"
+    assert context["start_line"] == 0
+    assert context["end_line"] == 3
+    assert context["cursor_line"] == 1
+    assert context["characters"] == ["RILEY"]
+    assert [line["index"] for line in context["lines"]] == [0, 1, 2, 3]
+
+
+def test_scene_context_without_preceding_scene_and_empty_screenplay(
+    screenplay_fixture,
+):
+    sp = screenplay_fixture
+    sp.lines = [
+        Line(screenplay.LB_LAST, screenplay.ACTION, "Opening image."),
+        Line(screenplay.LB_LAST, screenplay.ACTION, "A title appears."),
+        Line(screenplay.LB_LAST, screenplay.SCENE, "INT. ROOM - NIGHT"),
+    ]
+    sp.line = 1
+
+    expected_no_scene = {
+        "scene_header": None,
+        "start_line": None,
+        "end_line": None,
+        "cursor_line": 1,
+        "characters": [],
+        "lines": [],
+    }
+    assert ai_context.get_scene_context(sp) == expected_no_scene
+
+    sp.lines = []
+    assert ai_context.get_scene_context(sp) == {
+        "scene_header": None,
+        "start_line": None,
+        "end_line": None,
+        "cursor_line": sp.line,
+        "characters": [],
+        "lines": [],
+    }
+
+
+@pytest.mark.parametrize("scene_line", [-1, 10, True, False, 1.5, "1"])
+def test_scene_context_rejects_invalid_scene_line(screenplay_fixture, scene_line):
+    screenplay_fixture.lines = [
+        Line(screenplay.LB_LAST, screenplay.SCENE, "INT. ROOM - NIGHT")
+    ]
+
+    with pytest.raises(ValueError):
+        ai_context.get_scene_context(screenplay_fixture, scene_line)
+
+
+def test_scene_context_is_read_only_and_mcp_tool_uses_main_thread(
+    screenplay_fixture, monkeypatch
+):
+    sp = screenplay_fixture
+    sp.lines = [
+        Line(screenplay.LB_LAST, screenplay.SCENE, "INT. ROOM - NIGHT"),
+        Line(screenplay.LB_LAST, screenplay.CHARACTER, "MAYA"),
+        Line(screenplay.LB_LAST, screenplay.DIALOGUE, "I'm fine."),
+        Line(screenplay.LB_LAST, screenplay.SCENE, "EXT. STREET - NIGHT"),
+    ]
+    sp.line, sp.column = 2, 3
+    sp.setMark(1, 0)
+    before_lines = [(line.lb, line.lt, line.text) for line in sp.lines]
+    before_cursor = (sp.line, sp.column)
+    before_mark = (sp.mark.line, sp.mark.column)
+    before_undo = (sp.firstUndo, sp.lastUndo, sp.currentUndo, sp.undoMemoryUsed)
+
+    registered_tools = []
+
+    class FakeFastMCP:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def tool(self):
+            return lambda function: registered_tools.append(function)
+
+    monkeypatch.setattr(mcp_server, "FastMCP", FakeFastMCP)
+    monkeypatch.setattr(mcp_server, "MCP_AVAILABLE", True)
+    main_thread_calls = []
+
+    def run_on_main_thread(function):
+        main_thread_calls.append(function)
+        return function()
+
+    monkeypatch.setattr(mcp_server, "run_on_main_thread", run_on_main_thread)
+    server = mcp_server.MCPServer(
+        SimpleNamespace(panel=SimpleNamespace(ctrl=SimpleNamespace(sp=sp))),
+        8765,
+    )
+
+    context = server.get_scene_context(scene_line=2)
+
+    assert server.get_scene_context in registered_tools
+    assert len(main_thread_calls) == 1
+    assert context["scene_header"] == "INT. ROOM - NIGHT"
+    assert [(line.lb, line.lt, line.text) for line in sp.lines] == before_lines
+    assert (sp.line, sp.column) == before_cursor
+    assert (sp.mark.line, sp.mark.column) == before_mark
+    assert (sp.firstUndo, sp.lastUndo, sp.currentUndo, sp.undoMemoryUsed) == before_undo

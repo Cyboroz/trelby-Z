@@ -42,17 +42,24 @@ def _line_data(index, line, type_names):
     }
 
 
-def _normalize_character_name(name):
-    normalized = _utf8_text(name).strip().casefold()
+def _character_name_without_extension(name):
+    name = _utf8_text(name).strip()
     extensions = {"v.o.", "o.s.", "cont'd", "cont’d"}
 
-    while normalized.endswith(")"):
-        opening = normalized.rfind("(")
-        if opening < 0 or normalized[opening + 1 : -1].strip() not in extensions:
+    while name.endswith(")"):
+        opening = name.rfind("(")
+        if (
+            opening < 0
+            or name[opening + 1 : -1].strip().casefold() not in extensions
+        ):
             break
-        normalized = normalized[:opening].strip()
+        name = name[:opening].strip()
 
-    return normalized
+    return name
+
+
+def _normalize_character_name(name):
+    return _character_name_without_extension(name).casefold()
 
 
 def get_character_samples(sp, character_name, limit=15):
@@ -110,6 +117,82 @@ def get_character_samples(sp, character_name, limit=15):
         "total_found": total_found,
         "returned": len(samples),
         "samples": samples,
+    }
+
+
+def get_scene_context(sp, scene_line=None):
+    """Return the complete scene containing the requested line, without mutations."""
+    lines = sp.lines
+    cursor_line = sp.line
+
+    if scene_line is not None:
+        if type(scene_line) is not int or scene_line < 0:
+            raise ValueError("scene_line must be a non-negative integer.")
+        if scene_line >= len(lines):
+            raise ValueError("scene_line is outside the screenplay.")
+        reference_line = scene_line
+    elif not lines:
+        return {
+            "scene_header": None,
+            "start_line": None,
+            "end_line": None,
+            "cursor_line": cursor_line,
+            "characters": [],
+            "lines": [],
+        }
+    else:
+        if type(cursor_line) is not int or not 0 <= cursor_line < len(lines):
+            raise RuntimeError("The active screenplay has an invalid cursor line.")
+        reference_line = cursor_line
+
+    import trelby.screenplay as screenplay
+
+    start_line = None
+    for index in range(reference_line, -1, -1):
+        if lines[index].lt == screenplay.SCENE:
+            start_line = index
+            break
+
+    if start_line is None:
+        return {
+            "scene_header": None,
+            "start_line": None,
+            "end_line": None,
+            "cursor_line": cursor_line,
+            "characters": [],
+            "lines": [],
+        }
+
+    end_line = len(lines) - 1
+    for index in range(start_line + 1, len(lines)):
+        if lines[index].lt == screenplay.SCENE:
+            end_line = index - 1
+            break
+
+    type_names = line_type_names()
+    scene_lines = [
+        _line_data(index, lines[index], type_names)
+        for index in range(start_line, end_line + 1)
+    ]
+    characters = []
+    seen_characters = set()
+    for index in range(start_line, end_line + 1):
+        line = lines[index]
+        if line.lt != screenplay.CHARACTER:
+            continue
+        character_name = _character_name_without_extension(line.text)
+        normalized_name = character_name.casefold()
+        if normalized_name and normalized_name not in seen_characters:
+            seen_characters.add(normalized_name)
+            characters.append(character_name)
+
+    return {
+        "scene_header": _utf8_text(lines[start_line].text),
+        "start_line": start_line,
+        "end_line": end_line,
+        "cursor_line": cursor_line,
+        "characters": characters,
+        "lines": scene_lines,
     }
 
 
