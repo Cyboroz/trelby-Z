@@ -9,7 +9,11 @@ import trelby.ai_context as ai_context
 import trelby.mcp_server as mcp_server
 import trelby.screenplay as screenplay
 from trelby.line import Line
-from trelby.mcp_server import _insert_script_blocks, _script_context
+from trelby.mcp_server import (
+    _insert_script_blocks,
+    _replace_selection_blocks,
+    _script_context,
+)
 
 
 @pytest.fixture
@@ -92,6 +96,126 @@ def test_insert_script_blocks_validates_all_blocks_before_mutating(screenplay_fi
 
     assert [(line.lb, line.lt, line.text) for line in sp.lines] == before
     assert not sp.canUndo()
+
+
+def test_replace_selection_blocks_is_one_undoable_single_line_replacement(
+    screenplay_fixture,
+):
+    sp = screenplay_fixture
+    sp.lines = [
+        Line(screenplay.LB_LAST, screenplay.ACTION, "Hello wonderful world.")
+    ]
+    sp.line, sp.column = 0, 15
+    sp.setMark(0, 6)
+    before = [(line.lb, line.lt, line.text) for line in sp.lines]
+
+    result = _replace_selection_blocks(
+        sp,
+        [{"type": "ACTION", "text": "clever "}],
+    )
+    after = [(line.lb, line.lt, line.text) for line in sp.lines]
+
+    assert result == {
+        "replaced_lines": 1,
+        "inserted_blocks": 1,
+        "cursor_line": sp.line,
+    }
+    assert sp.lines[0].text == "Hello clever world."
+    assert sp.canUndo()
+    sp.undoCmd(None)
+    assert [(line.lb, line.lt, line.text) for line in sp.lines] == before
+    sp.redoCmd(None)
+    assert [(line.lb, line.lt, line.text) for line in sp.lines] == after
+
+
+def test_replace_selection_blocks_is_one_undoable_multiline_replacement(
+    screenplay_fixture,
+):
+    sp = screenplay_fixture
+    sp.lines = [
+        Line(screenplay.LB_LAST, screenplay.ACTION, "Before"),
+        Line(screenplay.LB_LAST, screenplay.ACTION, "remove first"),
+        Line(screenplay.LB_LAST, screenplay.ACTION, "remove second"),
+        Line(screenplay.LB_LAST, screenplay.ACTION, "After"),
+    ]
+    sp.line, sp.column = 2, len(sp.lines[2].text) - 1
+    sp.setMark(1, 0)
+    before = [(line.lb, line.lt, line.text) for line in sp.lines]
+
+    result = _replace_selection_blocks(
+        sp,
+        [
+            {"type": "ACTION", "text": "Replacement."},
+            {"type": "DIALOGUE", "text": "Second block."},
+        ],
+    )
+    after = [(line.lb, line.lt, line.text) for line in sp.lines]
+
+    assert result["replaced_lines"] == 2
+    assert result["inserted_blocks"] == 2
+    assert any(line.text == "Replacement." for line in sp.lines)
+    assert any(line.text == "Second block." for line in sp.lines)
+    assert sp.canUndo()
+    sp.undoCmd(None)
+    assert [(line.lb, line.lt, line.text) for line in sp.lines] == before
+    sp.redoCmd(None)
+    assert [(line.lb, line.lt, line.text) for line in sp.lines] == after
+
+
+@pytest.mark.parametrize("collapsed_mark", [False, True])
+def test_replace_selection_blocks_requires_active_selection_without_side_effects(
+    screenplay_fixture, collapsed_mark
+):
+    sp = screenplay_fixture
+    sp.lines = [Line(screenplay.LB_LAST, screenplay.ACTION, "Unchanged.")]
+    sp.line, sp.column = 0, 3
+    if collapsed_mark:
+        sp.setMark(sp.line, sp.column)
+    else:
+        sp.clearMark()
+    before_lines = [(line.lb, line.lt, line.text) for line in sp.lines]
+    before_cursor = (sp.line, sp.column)
+    before_mark = None if sp.mark is None else (sp.mark.line, sp.mark.column)
+    before_undo = (sp.firstUndo, sp.lastUndo, sp.currentUndo, sp.undoMemoryUsed)
+
+    with pytest.raises(ValueError, match="selection"):
+        _replace_selection_blocks(sp, [{"type": "ACTION", "text": "Replacement."}])
+
+    assert [(line.lb, line.lt, line.text) for line in sp.lines] == before_lines
+    assert (sp.line, sp.column) == before_cursor
+    assert (
+        None if sp.mark is None else (sp.mark.line, sp.mark.column)
+    ) == before_mark
+    assert (sp.firstUndo, sp.lastUndo, sp.currentUndo, sp.undoMemoryUsed) == before_undo
+
+
+@pytest.mark.parametrize(
+    "blocks",
+    [
+        [],
+        [{"type": "UNKNOWN", "text": "Invalid."}],
+        [{"type": "ACTION"}],
+    ],
+)
+def test_replace_selection_blocks_validates_all_blocks_before_mutating(
+    screenplay_fixture, blocks
+):
+    sp = screenplay_fixture
+    sp.lines = [Line(screenplay.LB_LAST, screenplay.ACTION, "Keep this.")]
+    sp.line, sp.column = 0, 4
+    sp.setMark(0, 1)
+    before_lines = [(line.lb, line.lt, line.text) for line in sp.lines]
+    before_cursor = (sp.line, sp.column)
+    before_mark = (sp.mark.line, sp.mark.column)
+    before_undo = (sp.firstUndo, sp.lastUndo, sp.currentUndo, sp.undoMemoryUsed)
+
+    with pytest.raises(ValueError):
+        _replace_selection_blocks(sp, blocks)
+
+    assert [(line.lb, line.lt, line.text) for line in sp.lines] == before_lines
+    assert (sp.line, sp.column) == before_cursor
+    assert (sp.mark.line, sp.mark.column) == before_mark
+    assert (sp.firstUndo, sp.lastUndo, sp.currentUndo, sp.undoMemoryUsed) == before_undo
 
 
 def test_global_mcp_port_defaults_to_8765(screenplay_fixture):
@@ -574,3 +698,48 @@ def test_scene_context_is_read_only_and_mcp_tool_uses_main_thread(
     assert (sp.line, sp.column) == before_cursor
     assert (sp.mark.line, sp.mark.column) == before_mark
     assert (sp.firstUndo, sp.lastUndo, sp.currentUndo, sp.undoMemoryUsed) == before_undo
+
+
+def test_replace_selection_tool_is_registered_dispatched_and_refreshes(
+    screenplay_fixture, monkeypatch
+):
+    sp = screenplay_fixture
+    sp.lines = [
+        Line(screenplay.LB_LAST, screenplay.ACTION, "Replace this text.")
+    ]
+    sp.line, sp.column = 0, len(sp.lines[0].text) - 1
+    sp.setMark(0, 8)
+    registered_tools = []
+
+    class FakeFastMCP:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def tool(self):
+            return lambda function: registered_tools.append(function)
+
+    monkeypatch.setattr(mcp_server, "FastMCP", FakeFastMCP)
+    monkeypatch.setattr(mcp_server, "MCP_AVAILABLE", True)
+    main_thread_calls = []
+
+    def run_on_main_thread(function):
+        main_thread_calls.append(function)
+        return function()
+
+    monkeypatch.setattr(mcp_server, "run_on_main_thread", run_on_main_thread)
+    ctrl = Mock()
+    ctrl.sp = sp
+    server = mcp_server.MCPServer(
+        SimpleNamespace(panel=SimpleNamespace(ctrl=ctrl)),
+        8765,
+    )
+
+    result = server.replace_selection_blocks(
+        [{"type": "ACTION", "text": "new"}]
+    )
+
+    assert server.replace_selection_blocks in registered_tools
+    assert len(main_thread_calls) == 1
+    assert result["replaced_lines"] == 1
+    ctrl.makeLineVisible.assert_called_once_with(sp.line)
+    ctrl.updateScreen.assert_called_once_with()

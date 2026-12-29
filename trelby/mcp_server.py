@@ -7,6 +7,7 @@ import queue
 import threading
 
 import trelby.ai_context as ai_context
+import trelby.undo as undo
 
 try:
     from mcp.server.fastmcp import FastMCP
@@ -150,6 +151,50 @@ def _insert_script_blocks(sp, blocks):
     return {"blocks_inserted": len(lines), "cursor_line": sp.line}
 
 
+def _replace_selection_blocks(sp, blocks):
+    if not isinstance(blocks, list) or not blocks:
+        raise ValueError("blocks must be a non-empty list.")
+
+    lines = _make_lines(blocks)
+    mark = sp.mark
+    if mark is None or (
+        mark.line == sp.line and mark.column == sp.column
+    ):
+        raise ValueError("An active selection is required.")
+
+    marked_lines = sp.getMarkedLines()
+    if marked_lines is None or sp.getSelectedAsCD(False) is None:
+        raise ValueError("The active screenplay selection is invalid.")
+
+    replaced_lines = marked_lines[1] - marked_lines[0] + 1
+    replacement_undo = undo.AnyDifference(sp)
+    original_mark = sp.mark
+    original_has_changed = sp.hasChanged
+    add_undo = sp.addUndo
+    discarded_undo_records = []
+    try:
+        # Delete and paste each add undo records; commit one combined snapshot.
+        sp.addUndo = discarded_undo_records.append
+        sp.getSelectedAsCD(True)
+        sp.paste(lines)
+    except Exception:
+        replacement_undo.setAfter(sp)
+        replacement_undo.undo(sp)
+        sp.mark = original_mark
+        sp.hasChanged = original_has_changed
+        raise
+    finally:
+        sp.addUndo = add_undo
+
+    replacement_undo.setAfter(sp)
+    sp.addUndo(replacement_undo)
+    return {
+        "replaced_lines": replaced_lines,
+        "inserted_blocks": len(lines),
+        "cursor_line": sp.line,
+    }
+
+
 def _get_selection_context(sp, lines_before=10, lines_after=10):
     """Get selection and context information for the active screenplay."""
     return ai_context.get_selection_context(sp, lines_before, lines_after)
@@ -170,6 +215,7 @@ class MCPServer:
         self.mcp.tool()(self.insert_script_blocks)
         self.mcp.tool()(self.get_character_samples)
         self.mcp.tool()(self.get_scene_context)
+        self.mcp.tool()(self.replace_selection_blocks)
         self.mcp.tool()(self.get_selection_context)
 
         self._thread = None
@@ -227,6 +273,17 @@ class MCPServer:
                 scene_line,
             )
         )
+
+    def replace_selection_blocks(self, blocks: list[dict[str, str]]):
+        """Replace the active screenplay selection with validated blocks."""
+        def replace():
+            ctrl = self.frame.panel.ctrl
+            result = _replace_selection_blocks(ctrl.sp, blocks)
+            ctrl.makeLineVisible(ctrl.sp.line)
+            ctrl.updateScreen()
+            return result
+
+        return run_on_main_thread(replace)
 
     def insert_script_blocks(self, blocks: list[dict[str, str]]):
         def insert():
