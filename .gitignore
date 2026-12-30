@@ -19,3 +19,28 @@ MANIFEST
 
 build/
 dist/
+# Local Credential if present
+.env
+.env.*
+!.env.example
+
+# Cache Python and test
+__pycache__/
+.pytest_cache/
+.venv/
+
+# Local files and exported artifacts
+*.bak
+*.tmp
+*.log
+*.pdf
+
+# Editor and operating system
+.vs/
+Thumbs.db
+.DS_Store
+.clinerules
+
+# Local notes,  not intended for publication
+/personal_notes_dont_share/
+/memoria-consolidata.txt
