@@ -23,11 +23,16 @@ import trelby.config as config
 import trelby.misc as misc
 import trelby.mcp_server as mcp_server
 import trelby.namesdlg as namesdlg
+import trelby.screenplay as screenplay
 import trelby.spellcheckcfgdlg as spellcheckcfgdlg
 import trelby.splash as splash
 import trelby.util as util
 from trelby.ids import *
 from trelby.trelbypanel import MyPanel
+from trelby.toolpanels.beat_board import BeatBoardPanel
+from trelby.toolpanels.manager import PanelManager
+from trelby.toolpanels.scene_data import extract_scenes
+from trelby.toolpanels.scene_navigator import SceneNavigatorPanel
 
 
 class MyFrame(wx.Frame):
@@ -276,12 +281,51 @@ class MyFrame(wx.Frame):
 
         vsizer.Add(hsizer, 0, wx.EXPAND)
 
+        self.toolPanelHost = wx.Panel(self)
+        self.toolPanelHost.SetSizer(wx.BoxSizer(wx.HORIZONTAL))
+        self.toolPanelHost.Hide()
+        vsizer.Add(self.toolPanelHost, 0, wx.EXPAND)
+
+        self.beatBoardFrame = wx.Frame(
+            self, wx.ID_ANY, _("Beat Board"), size=(980, 650)
+        )
+        self.beatBoardFrame.SetMinSize((720, 480))
+        self.beatBoardSizer = wx.BoxSizer(wx.VERTICAL)
+        self.beatBoardFrame.SetSizer(self.beatBoardSizer)
+        self.beatBoardFrame.Hide()
+
         tmp = misc.MyTabCtrl2(self, -1, self.tabCtrl)
         vsizer.Add(tmp, 1, wx.EXPAND)
 
         vsizer.Add(wx.StaticLine(self, -1), 0, wx.EXPAND)
 
         gd.mru.useMenu(fileMenu, 14)
+
+        self.panelManager = PanelManager(
+            self,
+            viewMenu,
+            {
+                "top": (self.toolPanelHost, self.toolPanelHost.GetSizer()),
+                "floating": (self.beatBoardFrame, self.beatBoardSizer),
+            },
+            lambda document: extract_scenes(
+                document.lines, screenplay.SCENE, screenplay.LB_LAST
+            ),
+        )
+        self.panelManager.register_panel(
+            SceneNavigatorPanel,
+            visible=True,
+            on_scene_selected=self.navigateToScene,
+        )
+        self.panelManager.register_panel(
+            BeatBoardPanel,
+            visible=False,
+            get_active_ctrl=lambda: getattr(
+                getattr(self, "panel", None), "ctrl", None
+            ),
+            navigate_to_scene=self.navigateToBeatScene,
+        )
+        self.beatBoardFrame.Bind(wx.EVT_CLOSE, self.OnBeatBoardFrameClose)
 
         self.Bind(wx.EVT_MENU_HIGHLIGHT_ALL, self.OnMenuHighlight)
 
@@ -566,9 +610,77 @@ class MyFrame(wx.Frame):
 
     def OnPageChange(self, page):
         self.panel = self.tabCtrl.getPage(page)
+        self.panelManager.set_active_document(
+            self.panel.ctrl.sp, self.panel.ctrl.sp.line
+        )
         self.panel.ctrl.SetFocus()
         self.panel.ctrl.updateCommon()
         self.setTitle(self.panel.ctrl.fileNameDisplay)
+
+    def navigateToScene(self, scene):
+        ctrl = self.panel.ctrl
+        scenes = extract_scenes(
+            ctrl.sp.lines, screenplay.SCENE, screenplay.LB_LAST
+        )
+        if not scenes:
+            return
+
+        matching_scenes = [
+            current for current in scenes if current.slugline == scene.slugline
+        ]
+        if matching_scenes:
+            target = min(matching_scenes, key=lambda item: abs(item.line - scene.line))
+        elif 1 <= scene.number <= len(scenes):
+            target = scenes[scene.number - 1]
+        else:
+            return
+
+        ctrl.sp.gotoPos(target.line, 0)
+        ctrl.makeLineVisible(target.line)
+        ctrl.updateScreen()
+        ctrl.SetFocus()
+
+    def navigateToBeatScene(self, scene_index, scene_slug):
+        ctrl = self.panel.ctrl
+        scenes = extract_scenes(
+            ctrl.sp.lines, screenplay.SCENE, screenplay.LB_LAST
+        )
+        if not scenes:
+            return False
+
+        target = None
+        matching_scenes = [
+            scene for scene in scenes if scene.slugline == scene_slug
+        ]
+        if matching_scenes:
+            target = min(
+                matching_scenes,
+                key=lambda scene: abs(scene.number - (scene_index or 1)),
+            )
+        elif scene_index and 1 <= scene_index <= len(scenes):
+            target = scenes[scene_index - 1]
+
+        if target is None:
+            wx.MessageBox(
+                _("The linked scene could not be found."),
+                _("Beat Board"),
+                wx.OK | wx.ICON_INFORMATION,
+                self,
+            )
+            return False
+
+        ctrl.sp.gotoPos(target.line, 0)
+        ctrl.makeLineVisible(target.line)
+        ctrl.updateScreen()
+        ctrl.SetFocus()
+        return True
+
+    def OnBeatBoardFrameClose(self, event):
+        if event.CanVeto():
+            event.Veto()
+            self.panelManager.show_panel("beat_board", False)
+        else:
+            event.Skip()
 
     def selectScript(self, toNext):
         current = self.tabCtrl.getSelectedPageIndex()
@@ -1263,8 +1375,12 @@ class MyFrame(wx.Frame):
             elif response == wx.ID_CANCEL:
                 doExit = False
 
+        if doExit and event.CanVeto() and not self.panelManager.can_close():
+            doExit = False
+
         if doExit:
             self._mcpClosing = True
+            self.panelManager.close()
             if self.mcpServer:
                 self.mcpServer.stop()
                 self.mcpServer = None

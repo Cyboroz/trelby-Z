@@ -264,6 +264,12 @@ class MyCtrl(wx.Control):
 
         self.setTabText()
         self.gd.mainFrame.setTitle(self.fileNameDisplay)
+        main_frame = self.gd.mainFrame
+        panel_manager = getattr(main_frame, "panelManager", None)
+        if panel_manager and getattr(main_frame, "panel", None) is self.panel:
+            panel_manager.set_active_document(
+                self.sp, self.sp.line, force=True
+            )
 
     def setDisplayName(self, name):
         i = 1
@@ -350,6 +356,11 @@ class MyCtrl(wx.Control):
 
         if redraw:
             self.Refresh(False)
+
+        main_frame = self.gd.mainFrame
+        panel_manager = getattr(main_frame, "panelManager", None)
+        if panel_manager and getattr(main_frame, "panel", None) is self.panel:
+            panel_manager.on_active_document_updated(self.sp, self.sp.line)
 
     # update GUI elements shared by all scripts, like statusbar etc
     def updateCommon(self):
