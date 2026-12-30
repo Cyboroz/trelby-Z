@@ -284,7 +284,12 @@ class MyFrame(wx.Frame):
         self.toolPanelHost = wx.Panel(self)
         self.toolPanelHost.SetSizer(wx.BoxSizer(wx.HORIZONTAL))
         self.toolPanelHost.Hide()
-        vsizer.Add(self.toolPanelHost, 0, wx.EXPAND)
+        vsizer.Add(
+            self.toolPanelHost,
+            0,
+            wx.EXPAND | wx.BOTTOM,
+            self.FromDIP(4),
+        )
 
         self.beatBoardFrame = wx.Frame(
             self, wx.ID_ANY, _("Beat Board"), size=(980, 650)
@@ -316,6 +321,7 @@ class MyFrame(wx.Frame):
             SceneNavigatorPanel,
             visible=True,
             on_scene_selected=self.navigateToScene,
+            on_scene_reordered=self.OnSceneReordered,
         )
         self.panelManager.register_panel(
             BeatBoardPanel,
@@ -326,6 +332,7 @@ class MyFrame(wx.Frame):
             navigate_to_scene=self.navigateToBeatScene,
         )
         self.beatBoardFrame.Bind(wx.EVT_CLOSE, self.OnBeatBoardFrameClose)
+        self.Bind(wx.EVT_CHAR_HOOK, self.OnCharHook)
 
         self.Bind(wx.EVT_MENU_HIGHLIGHT_ALL, self.OnMenuHighlight)
 
@@ -616,6 +623,21 @@ class MyFrame(wx.Frame):
         self.panel.ctrl.SetFocus()
         self.panel.ctrl.updateCommon()
         self.setTitle(self.panel.ctrl.fileNameDisplay)
+
+    def OnSceneReordered(self, source_index, insertion_slot):
+        return self.panel.ctrl.reorderScene(source_index, insertion_slot)
+
+    def OnCharHook(self, event):
+        if event.GetKeyCode() == wx.WXK_ESCAPE:
+            record = self.panelManager.panels.get("scene_navigator")
+            if (
+                record
+                and self.panel
+                and record["panel"].cancel_drag()
+            ):
+                self.panel.ctrl.SetFocus()
+                return
+        event.Skip()
 
     def navigateToScene(self, scene):
         ctrl = self.panel.ctrl

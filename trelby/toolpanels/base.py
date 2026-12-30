@@ -35,3 +35,11 @@ class BaseToolPanel(wx.Panel):
 
     def on_active_scene_changed(self, scene_index_or_line):
         pass
+
+    def on_scenes_reordered(
+        self, document, old_to_new_scene_index, scenes_before
+    ):
+        return {}
+
+    def restore_scene_links(self, document, changes, undo):
+        pass

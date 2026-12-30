@@ -137,6 +137,34 @@ class BeatBoardPanel(BaseToolPanel):
         self.active_line = scene_index_or_line
         self._update_active_scene()
 
+    def on_scenes_reordered(
+        self, document, old_to_new_scene_index, scenes_before
+    ):
+        state = self.states.get(document)
+        if state is None or state.load_error:
+            return {}
+
+        changes = state.model.remap_scene_links(
+            old_to_new_scene_index, scenes_before
+        )
+        if changes:
+            state.dirty = True
+            if self.state is state:
+                self._update_controls()
+                self._render_board()
+        return changes
+
+    def restore_scene_links(self, document, changes, undo):
+        state = self.states.get(document)
+        if state is None or state.load_error:
+            return
+
+        if state.model.restore_scene_links(changes, undo):
+            state.dirty = True
+            if self.state is state:
+                self._update_controls()
+                self._render_board()
+
     def can_close(self):
         dirty_states = [state for state in self.states.values() if state.dirty]
         if not dirty_states:

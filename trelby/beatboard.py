@@ -118,6 +118,51 @@ class BeatBoardModel:
         if source_group_id != target_group_id:
             self._normalize_group_orders(source_group_id)
 
+    def remap_scene_links(self, old_to_new_scene_index, scenes_before):
+        scenes_by_slug = {}
+        for scene in scenes_before:
+            scenes_by_slug.setdefault(scene.slugline, []).append(scene)
+
+        changes = {}
+        for card in self.cards:
+            old_index = card.linked_scene_index
+            if old_index is None:
+                continue
+
+            old_target_index = old_index
+            if card.linked_scene_slug in scenes_by_slug:
+                matching_scenes = scenes_by_slug[card.linked_scene_slug]
+                old_target_index = min(
+                    matching_scenes,
+                    key=lambda scene: abs(scene.number - old_index),
+                ).number
+
+            new_index = old_to_new_scene_index.get(old_target_index)
+            if new_index is not None and new_index != old_index:
+                changes[card.id] = (old_index, new_index)
+                card.linked_scene_index = new_index
+
+        return changes
+
+    def restore_scene_links(self, changes, undo):
+        cards_by_id = {card.id: card for card in self.cards}
+        changed = False
+        for card_id, (before_index, after_index) in changes.items():
+            card = cards_by_id.get(card_id)
+            if card is None:
+                continue
+
+            expected_index, target_index = (
+                (after_index, before_index)
+                if undo
+                else (before_index, after_index)
+            )
+            if card.linked_scene_index == expected_index:
+                card.linked_scene_index = target_index
+                changed = True
+
+        return changed
+
     def cards_in_group(self, group_id):
         return sorted(
             (card for card in self.cards if card.group_id == group_id),

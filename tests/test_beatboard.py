@@ -10,6 +10,7 @@ from trelby.beatboard import (
     save_board,
     sidecar_path,
 )
+from trelby.toolpanels.scene_data import SceneSnapshot
 
 
 def test_model_round_trip_keeps_optional_storyboard_fields():
@@ -98,3 +99,67 @@ def test_sidecar_save_is_atomic_and_does_not_change_script_contents():
 def test_sidecar_path_requires_a_saved_script():
     assert sidecar_path(None) is None
     assert sidecar_path(r"C:\scripts\Film.trelby") == r"C:\scripts\Film.board.json"
+
+
+def test_scene_link_remap_prefers_slug_and_preserves_duplicate_resolution():
+    model = BeatBoardModel()
+    by_slug = model.add_card(
+        "act-1", title="Slug", linked_scene_index=1, linked_scene_slug="INT. D"
+    )
+    duplicate = model.add_card(
+        "act-1",
+        title="Duplicate",
+        linked_scene_index=2,
+        linked_scene_slug="INT. DUP",
+    )
+    by_index = model.add_card(
+        "act-1",
+        title="Index",
+        linked_scene_index=4,
+        linked_scene_slug="Old slug",
+    )
+
+    scenes = (
+        SceneSnapshot(1, 0, "INT. A"),
+        SceneSnapshot(2, 4, "INT. DUP"),
+        SceneSnapshot(3, 8, "INT. DUP"),
+        SceneSnapshot(4, 12, "INT. D"),
+    )
+    changes = model.remap_scene_links({1: 3, 2: 4, 3: 1, 4: 2}, scenes)
+
+    assert changes == {
+        by_slug.id: (1, 2),
+        duplicate.id: (2, 4),
+        by_index.id: (4, 2),
+    }
+    assert [card.linked_scene_index for card in model.cards] == [2, 4, 2]
+
+
+def test_scene_link_undo_skips_deleted_or_manually_changed_cards():
+    model = BeatBoardModel()
+    unchanged = model.add_card(
+        "act-1", title="Undo", linked_scene_index=1, linked_scene_slug="Scene"
+    )
+    manually_changed = model.add_card(
+        "act-1", title="Manual", linked_scene_index=2, linked_scene_slug="Scene"
+    )
+    deleted = model.add_card(
+        "act-1", title="Deleted", linked_scene_index=3, linked_scene_slug="Scene"
+    )
+    changes = {
+        unchanged.id: (1, 2),
+        manually_changed.id: (2, 3),
+        deleted.id: (3, 1),
+    }
+    unchanged.linked_scene_index = 2
+    manually_changed.linked_scene_index = 99
+    model.cards.remove(deleted)
+
+    assert model.restore_scene_links(changes, undo=True)
+    assert unchanged.linked_scene_index == 1
+    assert manually_changed.linked_scene_index == 99
+    assert deleted not in model.cards
+
+    assert model.restore_scene_links(changes, undo=False)
+    assert unchanged.linked_scene_index == 2
+    assert manually_changed.linked_scene_index == 99

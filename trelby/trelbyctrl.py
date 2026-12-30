@@ -32,6 +32,7 @@ import trelby.watermarkdlg as watermarkdlg
 from trelby.error import TrelbyError
 from trelby.ids import ID_EDIT_REDO, ID_EDIT_UNDO, idToLTMap
 from trelby.line import Line
+from trelby.scene_reorder import reorder_script_scene
 
 # Boolean to determine if toolbar should be shown or not.
 toolbarshown = True
@@ -802,12 +803,45 @@ class MyCtrl(wx.Control):
         self.sp.paginate()
         self.makeLineVisible(self.sp.line)
         self.updateScreen()
+        self._flushPanelUpdate()
 
     def OnRedo(self):
         self.sp.cmd("redo")
         self.sp.paginate()
         self.makeLineVisible(self.sp.line)
         self.updateScreen()
+        self._flushPanelUpdate()
+
+    def reorderScene(self, source_index, insertion_slot):
+        main_frame = self.gd.mainFrame
+        panel_manager = getattr(main_frame, "panelManager", None)
+        result = reorder_script_scene(
+            self.sp,
+            source_index,
+            insertion_slot,
+            screenplay.SCENE,
+            screenplay.LB_LAST,
+            on_scenes_reordered=(
+                panel_manager.on_scenes_reordered if panel_manager else None
+            ),
+            restore_scene_links=(
+                panel_manager.restore_scene_links if panel_manager else None
+            ),
+        )
+        if result is None:
+            return None
+
+        self.makeLineVisible(self.sp.line)
+        self.updateScreen()
+        self._flushPanelUpdate()
+        self.SetFocus()
+        return result
+
+    def _flushPanelUpdate(self):
+        main_frame = self.gd.mainFrame
+        panel_manager = getattr(main_frame, "panelManager", None)
+        if panel_manager and getattr(main_frame, "panel", None) is self.panel:
+            panel_manager.flush_script_update(self.sp)
 
     # returns True if something was deleted
     def OnCut(self, doUpdate=True, doDelete=True, copyToClip=True):

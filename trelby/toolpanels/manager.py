@@ -118,6 +118,26 @@ class PanelManager:
         for record in self.panels.values():
             record["panel"].on_active_scene_changed(scene_index_or_line)
 
+    def on_scenes_reordered(
+        self, document, old_to_new_scene_index, scenes_before
+    ):
+        changes = {}
+        for panel_id, record in self.panels.items():
+            panel_changes = record["panel"].on_scenes_reordered(
+                document, old_to_new_scene_index, scenes_before
+            )
+            if panel_changes:
+                changes[panel_id] = panel_changes
+        return changes
+
+    def restore_scene_links(self, document, changes, undo):
+        for panel_id, panel_changes in changes.items():
+            record = self.panels.get(panel_id)
+            if record:
+                record["panel"].restore_scene_links(
+                    document, panel_changes, undo
+                )
+
     def _schedule_script_update(self, document):
         self._pending_document = document
         if self._update_call is not None:
@@ -130,6 +150,16 @@ class PanelManager:
         self._update_call = None
 
         if document is self._active_document and document is not None:
+            self._publish_script_update(document)
+
+    def flush_script_update(self, document):
+        if self._pending_document is document:
+            if self._update_call is not None:
+                self._update_call.Stop()
+                self._update_call = None
+            self._pending_document = None
+
+        if document is self._active_document:
             self._publish_script_update(document)
 
     def _publish_script_update(self, document):
