@@ -129,19 +129,36 @@ class AISettingsDialog(wx.Dialog):
         grid.Add(self.keyring_note_label, 0, wx.EXPAND)
         grid.Add((1, 1))
 
-        self.server_defaults_checkbox = wx.CheckBox(
+        self.server_defaults_checkbox = wx.CheckBox(base_box, wx.ID_ANY, "")
+        self.server_defaults_checkbox.SetValue(self.settings.use_server_defaults)
+        self.server_defaults_label = wx.StaticText(
             base_box,
             wx.ID_ANY,
             _("Usa parametri del server (non inviare temperature / num_ctx)"),
         )
-        self.server_defaults_checkbox.SetValue(self.settings.use_server_defaults)
-        self.server_defaults_checkbox.SetToolTip(
-            _(
-                "Lascia che il server usi i parametri già configurati per il "
-                "modello invece di sovrascriverli con temperature o num_ctx."
-            )
+        self.server_defaults_label.Wrap(240)
+        server_defaults_tooltip = _(
+            "Lascia che il server usi i parametri già configurati per il "
+            "modello invece di sovrascriverli con temperature o num_ctx."
         )
-        grid.Add(self.server_defaults_checkbox, 0, wx.ALIGN_CENTER_VERTICAL)
+        self.server_defaults_checkbox.SetToolTip(server_defaults_tooltip)
+        self.server_defaults_label.SetToolTip(server_defaults_tooltip)
+        self.server_defaults_label.Bind(
+            wx.EVT_LEFT_DOWN, self.OnServerDefaultsLabelClick
+        )
+        server_defaults_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        server_defaults_sizer.Add(
+            self.server_defaults_checkbox,
+            0,
+            wx.ALIGN_CENTER_VERTICAL | wx.RIGHT,
+            6,
+        )
+        server_defaults_sizer.Add(
+            self.server_defaults_label,
+            1,
+            wx.EXPAND,
+        )
+        grid.Add(server_defaults_sizer, 1, wx.EXPAND)
         grid.Add((1, 1))
 
         self.context_length_label = wx.StaticText(
@@ -196,12 +213,11 @@ class AISettingsDialog(wx.Dialog):
             0,
             wx.ALIGN_CENTER_VERTICAL,
         )
-        self.provider_status = wx.TextCtrl(
+        self.provider_status = wx.StaticText(
             base_box,
             wx.ID_ANY,
-            style=wx.TE_MULTILINE | wx.TE_READONLY,
+            "",
         )
-        self.provider_status.SetMinSize((-1, 60))
         grid.Add(self.provider_status, 1, wx.EXPAND)
         self._base_grid = grid
         self._base_sizer = base_sizer
@@ -276,7 +292,40 @@ class AISettingsDialog(wx.Dialog):
 
         self._apply_accessible_font(font_size)
         self.SetSizerAndFit(root)
-        self.SetMinSize((520, -1))
+        
+        # --- MODIFICA: Calcolo automatico della larghezza della finestra ---
+        # Leggi la larghezza utile del monitor
+        try:
+            display = wx.Display(wx.Display.GetFromWindow(self))
+            screen_width = display.GetClientArea().width
+        except:
+            # Fallback a wx.GetDisplaySize() in caso di errore
+            screen_width = wx.GetDisplaySize()[0]
+        
+            # Calculate a comfortable target width without exceeding the display area.
+        best_w = self.GetBestSize().width  # Minimum natural width required by the sizer layout.
+        max_w = max(320, screen_width - 40)  # Reserve a 40px safety margin from the screen edges.
+        target_w = max(best_w, int(screen_width * 0.50), 680)  # Aim for at least 50% of screen width or 680px.
+        target_w = min(target_w, max_w, int(screen_width * 0.90))  # Cap width to 90% of screen width to avoid overflow.
+
+        
+        best_h = self.GetBestSize().height
+        
+        # Imposta dimensioni minime e fisse
+        self.SetMinSize((target_w, best_h))
+        self.SetSize((target_w, best_h))
+        
+        # Applica layout e centra sulla finestra padre
+        self.Layout()
+        self.CentreOnParent()
+        
+        # Applica Wrap ai text statici lunghi per evitare di uscire dai bordi
+        for child in self.GetChildren():
+            if isinstance(child, wx.StaticText) and child.GetLabel():
+                # Verifica se il testo è troppo lungo
+                if child.GetBestSize().width > target_w - 60:
+                    child.Wrap(target_w - 60)
+        # --- FINE MODIFICA ---
 
         self.Bind(wx.EVT_CHOICE, self.OnProviderChanged, id=self.provider_choice.GetId())
         self.Bind(wx.EVT_TEXT, self.OnURLChanged, id=self.url_entry.GetId())
@@ -319,6 +368,12 @@ class AISettingsDialog(wx.Dialog):
             return "lmstudio"
         return providers[selection]
 
+    def OnServerDefaultsLabelClick(self, event):
+        self.server_defaults_checkbox.SetValue(
+            not self.server_defaults_checkbox.GetValue()
+        )
+        event.Skip()
+
     def _apply_accessible_font(self, font_size):
         if (
             isinstance(font_size, bool)
@@ -338,16 +393,19 @@ class AISettingsDialog(wx.Dialog):
 
     def _update_provider_controls(self):
         custom = self._provider() == "openai_compatible"
-        self._base_grid.Show(self.url_label, not custom)
-        self._base_grid.Show(self._url_sizer, not custom)
-        self._base_grid.Show(self.custom_url_label, custom)
-        self._base_grid.Show(self.custom_base_url_entry, custom)
-        self._base_grid.Show(self.api_key_label, custom)
-        self._base_grid.Show(self._api_key_sizer, custom)
-        self._base_grid.Show(self.api_key_source_label, custom)
-        self._base_grid.Show(self.keyring_note_label, custom)
-        self._base_grid.Show(self.server_defaults_checkbox, True)
-        self._base_grid.Show(self.context_length_label, True)
+        # --- MODIFICA: Aggiornamento visibilità usando Show() sui controlli direttamente ---
+        self.url_label.Show(not custom)
+        self._url_sizer.Show(not custom)
+        self.custom_url_label.Show(custom)
+        self.custom_base_url_entry.Show(custom)
+        self.api_key_label.Show(custom)
+        self._api_key_sizer.Show(custom)
+        self.api_key_source_label.Show(custom)
+        self.keyring_note_label.Show(custom)
+        self.server_defaults_checkbox.Show(True)
+        self.context_length_label.Show(True)
+        # --- FINE MODIFICA ---
+
         self.url_entry.Enable(not custom)
         self.custom_base_url_entry.Enable(custom)
         self.api_key_entry.Enable(custom)
@@ -359,7 +417,9 @@ class AISettingsDialog(wx.Dialog):
         self._base_grid.Layout()
         self._base_sizer.Layout()
         self.Layout()
-        self.Fit()
+        # --- MODIFICA: Rimozione di self.Fit() ---
+        # self.Fit()
+        # --- FINE MODIFICA ---
 
     def _refresh_api_key_status(self, message=None):
         _api_key, source = ai_config.get_api_key()
@@ -434,7 +494,7 @@ class AISettingsDialog(wx.Dialog):
         )
         self._update_model_buttons()
         self._update_provider_controls()
-        self.provider_status.SetValue("")
+        self.provider_status.SetLabel("")
 
     def OnURLChanged(self, event=None):
         provider = self._provider()
@@ -486,14 +546,14 @@ class AISettingsDialog(wx.Dialog):
             else self.url_entry.GetValue().strip()
         )
         if provider == "openai_compatible" and not current_url:
-            self.provider_status.SetValue(_("Inserisci una Base URL valida."))
+            self.provider_status.SetLabel(_("Inserisci una Base URL valida."))
             return
         urls = dict(self._url_by_provider)
         urls[provider] = current_url
         selected_model = self._selected_model() or self.settings.model_id
         entered_api_key = self.api_key_entry.GetValue()
         self._set_busy(True)
-        self.provider_status.SetValue(_("Ricerca dei modelli in corso..."))
+        self.provider_status.SetLabel(_("Ricerca dei modelli in corso..."))
 
         def worker():
             try:
@@ -587,7 +647,7 @@ class AISettingsDialog(wx.Dialog):
             return
         self._set_busy(False)
         if error:
-            self.provider_status.SetValue(
+            self.provider_status.SetLabel(
                 _("Impossibile aggiornare i modelli: {}").format(error)
             )
             self.context_length_label.SetLabel(
@@ -598,7 +658,7 @@ class AISettingsDialog(wx.Dialog):
         status = next((item for item in statuses if item.provider == provider), None)
         if status is None or not status.reachable:
             message = status.error if status else _("Provider non disponibile.")
-            self.provider_status.SetValue(message)
+            self.provider_status.SetLabel(message)
             self._model_ids = []
             self._models_by_id = {}
             self.model_combo.SetItems([])
@@ -619,7 +679,7 @@ class AISettingsDialog(wx.Dialog):
             self.model_combo.SetSelection(self._model_ids.index(selected_model))
         elif self._model_ids:
             self.model_combo.SetSelection(0)
-        self.provider_status.SetValue(
+        self.provider_status.SetLabel(
             _("{} modelli disponibili presso {}").format(
                 len(status.models), base_url
             )
@@ -655,7 +715,7 @@ class AISettingsDialog(wx.Dialog):
         )
 
         self._set_busy(True)
-        self.provider_status.SetValue(
+        self.provider_status.SetLabel(
             _("Operazione sul modello in corso...")
         )
 
@@ -685,12 +745,12 @@ class AISettingsDialog(wx.Dialog):
             return
         self._set_busy(False)
         if error:
-            self.provider_status.SetValue(
+            self.provider_status.SetLabel(
                 _("Operazione non riuscita: {}").format(error)
             )
             return
         label = _("Modello caricato.") if action == "load" else _("Modello scaricato.")
-        self.provider_status.SetValue(label)
+        self.provider_status.SetLabel(label)
         self.OnRefreshModels()
 
     def _settings_from_controls(self):
