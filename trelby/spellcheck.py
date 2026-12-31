@@ -186,6 +186,12 @@ class SpellChecker:
     def isKnown(self, word):
         word = util.lower(word)
 
+        # Try Hunspell checker if available
+        hunspell_checker = get_hunspell_checker()
+        if hunspell_checker is not None:
+            if hunspell_checker.check(word):
+                return True
+
         return (
             word in gdict
             or word in self.cnames
@@ -193,6 +199,52 @@ class SpellChecker:
             or self.gScDict.isKnown(word)
             or word.isdigit()
         )
+
+
+# Helper function to get Hunspell checker if available
+def get_hunspell_checker(lang: str | None = None):
+    """
+    Get a HunspellChecker instance if available, otherwise return None.
+    
+    This function attempts to import and use Hunspell functionality if available,
+    falling back to the traditional dictionary if not.
+    
+    Args:
+        lang: Language code (e.g. 'en_US', 'it_IT') or None to use default
+        
+    Returns:
+        HunspellChecker instance or None if Hunspell is not available or
+        if no suitable dictionary is found
+    """
+    try:
+        from trelby.spellcheck_hunspell import is_hunspell_available, discover_dictionaries, HunspellChecker
+        
+        # If Hunspell is not available, return None
+        if not is_hunspell_available():
+            return None
+            
+        # Discover all available dictionaries
+        dictionaries = discover_dictionaries()
+        
+        # If we have a specific language and it exists, use it
+        if lang is not None and lang in dictionaries:
+            dic_path, aff_path = dictionaries[lang]
+            return HunspellChecker(dic_path, aff_path)
+        
+        # If no language specified, try to find common defaults
+        if lang is None:
+            # Try to find Italian or English dictionaries as fallbacks
+            for default_lang in ['it_IT', 'en_US']:
+                if default_lang in dictionaries:
+                    dic_path, aff_path = dictionaries[default_lang]
+                    return HunspellChecker(dic_path, aff_path)
+            
+        # If no default dictionaries found, return None
+        return None
+        
+    except Exception:
+        # If anything fails (import errors, etc.), return None to fallback
+        return None
 
 
 # Calculates the Levenshtein distance between a and b.
