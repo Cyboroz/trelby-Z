@@ -6,10 +6,8 @@ This is a pure module without wxPython or external dependencies.
 from __future__ import annotations
 
 import copy
-import hashlib
 import json
 import os
-import stat
 import tempfile
 import uuid
 import zipfile
@@ -17,6 +15,18 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+
+from trelby.asset_security import (
+    MAX_ASSET_BYTES,
+    MAX_JSON_BYTES,
+    MAX_TOTAL_BYTES,
+    detect_asset_mime,
+    is_safe_zip_path,
+    is_zip_symlink,
+    read_zip_entry_limited,
+    sha256_bytes,
+    verify_asset_sha256,
+)
 
 # Constants
 FORMAT_NAME = "trelbyz"
@@ -42,11 +52,6 @@ def _utc_now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def sha256_bytes(data: bytes) -> str:
-    """Calculate SHA-256 hash of bytes and return as 64-character lowercase hex string."""
-    return hashlib.sha256(data).hexdigest()
-
-
 def parse_semver(version: str) -> Tuple[int, int, int]:
     """Parse semantic version string into tuple of integers (major, minor, patch)."""
     parts = str(version).strip().split(".")
@@ -60,35 +65,6 @@ def _compare_semver(v1: str, v2: str) -> int:
     p1 = parse_semver(v1)
     p2 = parse_semver(v2)
     return (p1 > p2) - (p1 < p2)
-
-
-def is_safe_zip_path(name: str) -> bool:
-    """Check if a ZIP entry path is safe (no traversal, absolute paths, drive letters, or null bytes)."""
-    if not name or "\x00" in name:
-        return False
-
-    # Absolute paths (Unix or Windows)
-    if name.startswith("/") or name.startswith("\\"):
-        return False
-
-    # Windows drive letters (e.g., C:\ or C:/)
-    if len(name) >= 2 and name[1] == ":" and name[0].isalpha():
-        return False
-
-    # Normalize separators for traversal checks
-    posix_name = name.replace("\\", "/")
-    parts = posix_name.split("/")
-    for part in parts:
-        if part == "..":
-            return False
-
-    return True
-
-
-def _is_zip_symlink(info: zipfile.ZipInfo) -> bool:
-    """Return True if a ZipInfo represents a POSIX symlink."""
-    mode = (info.external_attr >> 16) & 0o170000
-    return mode == stat.S_IFLNK
 
 
 @dataclass
@@ -272,16 +248,19 @@ def unpack_trelbyz(zip_path: str | Path) -> TrelbyzProject:
     unknown_entries: Dict[str, bytes] = {}
 
     with zipfile.ZipFile(src, mode="r") as zf:
+        total_remaining = MAX_TOTAL_BYTES
         for info in zf.infolist():
             name = info.filename
-            if info.is_dir():
-                continue
             if not is_safe_zip_path(name):
                 raise ValueError(f"Unsafe ZIP entry path rejected: {name}")
-            if _is_zip_symlink(info):
+            if is_zip_symlink(info):
                 raise ValueError(f"Symlink ZIP entry rejected: {name}")
+            if info.is_dir():
+                continue
 
-            raw = zf.read(info)
+            entry_limit = MAX_ASSET_BYTES if name.startswith("assets/") else MAX_JSON_BYTES
+            raw = read_zip_entry_limited(zf, info, entry_limit, total_remaining)
+            total_remaining -= len(raw)
 
             if name == "manifest.json":
                 manifest = json.loads(raw.decode("utf-8"))
@@ -294,9 +273,29 @@ def unpack_trelbyz(zip_path: str | Path) -> TrelbyzProject:
                 scenes[scene_key] = json.loads(raw.decode("utf-8"))
             elif name.startswith("assets/"):
                 asset_key = name[len("assets/") :]
+                extension = Path(asset_key).suffix
+                if detect_asset_mime(raw, extension) is None:
+                    raise ValueError(f"Invalid asset type or signature: {name}")
                 assets[asset_key] = raw
             else:
                 unknown_entries[name] = raw
+
+    assets_module = json_modules.get("assets.json")
+    if isinstance(assets_module, dict):
+        items = assets_module.get("items", [])
+        if isinstance(items, list):
+            for item in items:
+                if not isinstance(item, dict):
+                    continue
+                filename = item.get("filename")
+                expected_sha = item.get("sha256")
+                if (
+                    isinstance(filename, str)
+                    and filename in assets
+                    and "sha256" in item
+                    and not verify_asset_sha256(assets[filename], expected_sha)
+                ):
+                    raise ValueError(f"Asset SHA-256 mismatch: {filename}")
 
     if manifest is None:
         raise ValueError("Missing required file: manifest.json")
