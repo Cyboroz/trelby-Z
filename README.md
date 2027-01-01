@@ -1,47 +1,33 @@
-# Trelby
-## Screenplay writing software
-Trelby is a screenplay writing program. See https://www.trelby.org/ for
-more details.
+# Trelby-Z
+## Screenplay writing software (Enhanced Fork)
+
+**Trelby-Z** is a custom fork of [Trelby](https://github.com/trelby/trelby), the free, multiplatform screenplay writing program. It builds on the classic Python 3 / wxPython codebase with AI-assisted writing tools, MCP support, and visual story-planning features.
 
 ### About this project
-This project has recently been updated by merging the fork: https://github.com/limburgher/trelby.
 
-Updates include:
-- a conversion to Python 3
-- enhancements
-- updating the Windows packaging to provide a Windows build (still in progress)
+This fork is maintained at [cyboroz/trelby-Z](https://github.com/cyboroz/trelby-Z) and extends the original Trelby (`2.4.16.x`) with ongoing improvements:
+- **Local AI & MCP integration** (e.g., rewrite tools, local LLM support such as LM Studio)
+- **Scene Navigator & Beat Board** panels for visual outlining and reordering
+- **Modular architecture** designed to keep core logic independent from the UI (`wxPython`)
+- **Planned / in-progress:** improved multi-language spellchecking (Hunspell), alternative dialogue versions, continuity tracking, and the `.trelbyz` project container
+
+*(For the original upstream project, see https://github.com/trelby/trelby and https://www.trelby.org/.)*
 
 ### Installation
 
-#### Fedora
-
-sudo dnf install trelby
-
-#### Windows (Chocolatey)
-
-Once chocolatey is set up (https://chocolatey.org/install):
-
-`choco install trelby`
-
-#### Flatpak
-
-`flatpak install trelby`
-
-#### From PyPi
-
-`pip (or pip3) install trelby`
+> **Note:** Official package managers (`choco install trelby`, `pip install trelby`, `dnf install trelby`, `flatpak install trelby`) still install the **original Trelby**, not **Trelby-Z**. Currently, Trelby-Z must be run from source. I'll fix that once Trelby-Z will be mature enough!
 
 #### From source
 
-1. git clone https://github.com/trelby/trelby.git
+From source
 
-2. cd trelby
+Clone this repository:
 
-3. pip3 install -r requirements.txt  
-   *Depending on your python version, you might run into https://github.com/wxWidgets/Phoenix/issues/2296. We recommend executing `pip3 install attrdict3` before installing the requirements in that case. If that still doesn't work, we recommend upgrading your python version.*
+git clone https://github.com/cyboroz/trelby-Z.git
 
-4. make
+Move into the project folder:
 
+<<<<<<< HEAD
 5. ./trelby.py
 
 ### Optional local MCP server
@@ -56,3 +42,28 @@ interface.
 In the editor, hold **Ctrl** and use the mouse wheel to zoom the on-screen
 script from 50% to 200%. This changes only the view; screenplay and PDF
 formatting remain unchanged.
+=======
+cd trelby-Z
+
+(Recommended) Create and activate a virtual environment:
+
+python -m venv .venv
+# Windows (PowerShell)
+.venv\Scripts\Activate.ps1
+# Linux / macOS
+source .venv/bin/activate
+
+Install dependencies:
+
+pip install -r requirements.txt
+
+Depending on your Python version, you might run into https://github.com/wxWidgets/Phoenix/issues/2296.
+
+Run Trelby-Z:
+
+python trelby.py
+
+Running Tests
+
+pytest
+>>>>>>> feat/trelbyz-arcs-and-props

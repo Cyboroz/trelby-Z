@@ -26,6 +26,7 @@ import trelby.namesdlg as namesdlg
 import trelby.screenplay as screenplay
 import trelby.spellcheckcfgdlg as spellcheckcfgdlg
 import trelby.splash as splash
+import trelby.trelbyz_format as trelbyz_format
 import trelby.util as util
 from trelby.ids import *
 from trelby.trelbypanel import MyPanel
@@ -69,6 +70,10 @@ class MyFrame(wx.Frame):
         fileMenu.Append(ID_FILE_OPEN, "(&O) " + _("Open") + "...\tCTRL-O")
         fileMenu.Append(ID_FILE_SAVE, "(&S) " + _("Save") + "\tCTRL-S")
         fileMenu.Append(ID_FILE_SAVE_AS, "(&A) " + _("Save As") + "...")
+        self.ID_FILE_OPEN_TRELBYZ = wx.NewIdRef()
+        self.ID_FILE_SAVE_TRELBYZ = wx.NewIdRef()
+        fileMenu.Append(self.ID_FILE_OPEN_TRELBYZ, _("Open project (.trelbyz)..."))
+        fileMenu.Append(self.ID_FILE_SAVE_TRELBYZ, _("Save project (.trelbyz)..."))
         fileMenu.Append(ID_FILE_CLOSE, "(&C) " + _("Close\tCTRL-W"))
         fileMenu.Append(ID_FILE_REVERT, "(&R) " + _("Revert"))
         fileMenu.AppendSeparator()
@@ -446,7 +451,12 @@ class MyFrame(wx.Frame):
             self.Bind(wx.EVT_MENU, self.OnHelpManual, id=ID_HELP_MANUAL)
             self.Bind(wx.EVT_MENU, self.OnAbout, id=ID_HELP_ABOUT)
 
+<<<<<<< HEAD
         self.Bind(wx.EVT_MENU, self.OnAIRewrite, id=ID_EDIT_REWRITE_AI)
+=======
+        self.Bind(wx.EVT_MENU, self.OnOpenTrelbyz, id=self.ID_FILE_OPEN_TRELBYZ)
+        self.Bind(wx.EVT_MENU, self.OnSaveTrelbyz, id=self.ID_FILE_SAVE_TRELBYZ)
+>>>>>>> feat/trelbyz-arcs-and-props
 
         self.Bind(
             wx.EVT_MENU_RANGE,
@@ -762,6 +772,89 @@ class MyFrame(wx.Frame):
     def OnSaveScriptAs(self, event=None):
         self.panel.ctrl.OnSaveScriptAs()
 
+    def OnSaveTrelbyz(self, event=None):
+        dlg = wx.FileDialog(
+            self,
+            _("Save project (.trelbyz)"),
+            misc.scriptDir,
+            wildcard="Trelby-Z project (*.trelbyz)|*.trelbyz",
+            style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT,
+        )
+
+        if dlg.ShowModal() == wx.ID_OK:
+            misc.scriptDir = dlg.GetDirectory()
+            path = dlg.GetPath()
+            if not path.lower().endswith(".trelbyz"):
+                path += ".trelbyz"
+            try:
+                sp = self.panel.ctrl.sp
+                raw = sp.save()
+                script_text = (
+                    raw.decode("utf-8", errors="replace")
+                    if isinstance(raw, bytes)
+                    else raw
+                )
+                title = os.path.splitext(os.path.basename(path))[0]
+                manifest = trelbyz_format.create_default_manifest(
+                    title=title,
+                    app_version=getattr(trelby, "VERSION", "2.6.0"),
+                    script_text=script_text,
+                )
+                project = trelbyz_format.TrelbyzProject(
+                    manifest=manifest,
+                    script_text=script_text,
+                )
+                trelbyz_format.pack_trelbyz(project, path)
+            except Exception as e:
+                wx.MessageBox(str(e), _("Error"), wx.OK | wx.ICON_ERROR, self)
+
+        dlg.Destroy()
+
+    def OnOpenTrelbyz(self, event=None):
+        dlg = wx.FileDialog(
+            self,
+            _("Open project (.trelbyz)"),
+            misc.scriptDir,
+            wildcard="Trelby-Z project (*.trelbyz)|*.trelbyz",
+            style=wx.FD_OPEN,
+        )
+
+        if dlg.ShowModal() == wx.ID_OK:
+            misc.scriptDir = dlg.GetDirectory()
+            path = dlg.GetPath()
+            try:
+                project = trelbyz_format.unpack_trelbyz(path)
+                needs_reindex, reasons = trelbyz_format.needs_reindex_check(
+                    project.manifest, project.script_text
+                )
+                if needs_reindex:
+                    wx.MessageBox(
+                        _("Project needs re-indexing:\n") + "\n".join(reasons),
+                        _("Warning"),
+                        wx.OK | wx.ICON_WARNING,
+                        self,
+                    )
+
+                if not self.tabCtrl.getPage(
+                    self.findPage(self.panel)
+                ).ctrl.isUntouched():
+                    self.panel = self.createNewPanel()
+
+                sp, msg = screenplay.Screenplay.load(
+                    project.script_text, self.gd.cfgGl
+                )
+                self.panel.ctrl.sp = sp
+                self.panel.ctrl.fileName = path
+                self.panel.ctrl.fileNameDisplay = os.path.basename(path)
+                self.panel.ctrl.setTabText()
+                self.panel.ctrl.updateScreen()
+                if msg:
+                    wx.MessageBox(msg, _("Warning"), wx.OK, self)
+            except Exception as e:
+                wx.MessageBox(str(e), _("Error"), wx.OK | wx.ICON_ERROR, self)
+
+        dlg.Destroy()
+
     def OnImportScript(self, event=None):
         dlg = wx.FileDialog(
             self,
@@ -1074,6 +1167,7 @@ class MyFrame(wx.Frame):
             wildcard=_("Script")
             + " "
             + _("setting")
+            + " "
             + _("files")
             + " (*.sconf)|*.sconf|"
             + _("All files")
