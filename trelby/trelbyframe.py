@@ -451,12 +451,9 @@ class MyFrame(wx.Frame):
             self.Bind(wx.EVT_MENU, self.OnHelpManual, id=ID_HELP_MANUAL)
             self.Bind(wx.EVT_MENU, self.OnAbout, id=ID_HELP_ABOUT)
 
-<<<<<<< HEAD
         self.Bind(wx.EVT_MENU, self.OnAIRewrite, id=ID_EDIT_REWRITE_AI)
-=======
         self.Bind(wx.EVT_MENU, self.OnOpenTrelbyz, id=self.ID_FILE_OPEN_TRELBYZ)
         self.Bind(wx.EVT_MENU, self.OnSaveTrelbyz, id=self.ID_FILE_SAVE_TRELBYZ)
->>>>>>> feat/trelbyz-arcs-and-props
 
         self.Bind(
             wx.EVT_MENU_RANGE,
