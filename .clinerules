@@ -2,15 +2,16 @@
 
 ## Contesto e lingua
 - stai lavorando in ampiente windows, non linux
-- Il progetto è Trelby, un editor di sceneggiature scritto in Python con wxPython.
-- Rispondi sempre in italiano in chat.
-- Scrivi i commenti nel codice in inglese chiaro e semplice, pensati per far capire la logica a un principiante.
+- Il progetto è Trelby-Z, un editor di sceneggiature scritto in Python con wxPython.
+- Rispondi sempre in italiano in chat, ma commenta il codice in inglese
+- Scrivi tanti commenti nel codice in inglese chiaro e semplice, pensati per far capire la logica a un principiante.
 
-## Git e branch
-- Lavora solo sul branch `feat_better_dictionary`. Prima di iniziare, controlla il branch attivo; se non sei su `prove-modifiche`, fermati e avvisami.
-- Non fare checkout di altri branch.
-- Non fare commit su `main` né su `master`. Non fare mai `git push`.
-- Chiedi conferma prima di creare un commit.
+## Regole Git e Branch
+- Opera **esclusivamente sul branch Git corrente** (quello restituito da `git branch --show-current`).
+- Prima di iniziare una modifica, se il branch corrente è `roz-master`, `master` o `main`, **fermati e chiedi conferma** prima di toccare qualsiasi file.
+- **NON** cambiare branch (`git checkout` / `git switch`), **NON** fare `git merge` o `git rebase` e **NON** fare mai `git push`.
+- Chiedi sempre conferma prima di creare un `git commit` (e non fare mai commit su `main`, `master` o `roz-master`).
+- Mantieni sempre intatti i file non pertinenti al compito richiesto.
 
 ## Ambiente, cartelle protette e sicurezza
 - Non modificare, creare o installare nulla fuori dalla cartella del progetto.
@@ -22,3 +23,5 @@
 - Prima di modificare un file, leggilo per intero (o almeno tutta la sezione rilevante).
 - Prima di modificare più file insieme, spiegami il piano e attendi conferma.
 - Chiedi sempre conferma prima di eseguire comandi che cancellano file, riscrivono molto codice o modificano molte cose insieme.
+- Non usare echo per scrivere i files. Se credi che sia necessario fermati e avvertimi che non capisci più niente.
+
