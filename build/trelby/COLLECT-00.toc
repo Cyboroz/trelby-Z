@@ -1,0 +1,1304 @@
+([('MSVCP140.dll',
+   'C:\\Program Files\\ImageMagick-7.1.2-Q16-HDRI\\MSVCP140.dll',
+   'BINARY'),
+  ('PIL\\_avif.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\PIL\\_avif.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('PIL\\_imaging.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\PIL\\_imaging.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('PIL\\_imagingcms.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\PIL\\_imagingcms.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('PIL\\_imagingft.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\PIL\\_imagingft.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('PIL\\_imagingtk.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\PIL\\_imagingtk.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('PIL\\_webp.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\PIL\\_webp.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('Trelby.exe',
+   'D:\\visual studio documenti roz\\trelby\\build\\trelby\\Trelby.exe',
+   'EXECUTABLE'),
+  ('VCRUNTIME140.dll',
+   'C:\\Program Files\\Python315\\VCRUNTIME140.dll',
+   'BINARY'),
+  ('VCRUNTIME140_1.dll',
+   'C:\\Program Files\\Python315\\VCRUNTIME140_1.dll',
+   'BINARY'),
+  ('_asyncio.pyd',
+   'C:\\Program Files\\Python315\\DLLs\\_asyncio.pyd',
+   'EXTENSION'),
+  ('_bz2.pyd', 'C:\\Program Files\\Python315\\DLLs\\_bz2.pyd', 'EXTENSION'),
+  ('_cffi_backend.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\_cffi_backend.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('_ctypes.pyd',
+   'C:\\Program Files\\Python315\\DLLs\\_ctypes.pyd',
+   'EXTENSION'),
+  ('_decimal.pyd',
+   'C:\\Program Files\\Python315\\DLLs\\_decimal.pyd',
+   'EXTENSION'),
+  ('_elementtree.pyd',
+   'C:\\Program Files\\Python315\\DLLs\\_elementtree.pyd',
+   'EXTENSION'),
+  ('_hashlib.pyd',
+   'C:\\Program Files\\Python315\\DLLs\\_hashlib.pyd',
+   'EXTENSION'),
+  ('_lzma.pyd', 'C:\\Program Files\\Python315\\DLLs\\_lzma.pyd', 'EXTENSION'),
+  ('_multiprocessing.pyd',
+   'C:\\Program Files\\Python315\\DLLs\\_multiprocessing.pyd',
+   'EXTENSION'),
+  ('_overlapped.pyd',
+   'C:\\Program Files\\Python315\\DLLs\\_overlapped.pyd',
+   'EXTENSION'),
+  ('_queue.pyd', 'C:\\Program Files\\Python315\\DLLs\\_queue.pyd', 'EXTENSION'),
+  ('_socket.pyd',
+   'C:\\Program Files\\Python315\\DLLs\\_socket.pyd',
+   'EXTENSION'),
+  ('_ssl.pyd', 'C:\\Program Files\\Python315\\DLLs\\_ssl.pyd', 'EXTENSION'),
+  ('_uuid.pyd', 'C:\\Program Files\\Python315\\DLLs\\_uuid.pyd', 'EXTENSION'),
+  ('_wmi.pyd', 'C:\\Program Files\\Python315\\DLLs\\_wmi.pyd', 'EXTENSION'),
+  ('_zoneinfo.pyd',
+   'C:\\Program Files\\Python315\\DLLs\\_zoneinfo.pyd',
+   'EXTENSION'),
+  ('_zstd.pyd', 'C:\\Program Files\\Python315\\DLLs\\_zstd.pyd', 'EXTENSION'),
+  ('api-ms-win-core-console-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-console-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-datetime-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-datetime-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-debug-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-debug-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-errorhandling-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-errorhandling-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-fibers-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-fibers-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-file-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-file-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-file-l1-2-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-file-l1-2-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-file-l2-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-file-l2-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-handle-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-handle-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-heap-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-heap-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-interlocked-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-interlocked-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-libraryloader-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-libraryloader-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-localization-l1-2-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-localization-l1-2-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-memory-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-memory-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-namedpipe-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-namedpipe-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-processenvironment-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-processenvironment-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-processthreads-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-processthreads-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-processthreads-l1-1-1.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-processthreads-l1-1-1.dll',
+   'BINARY'),
+  ('api-ms-win-core-profile-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-profile-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-rtlsupport-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-rtlsupport-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-string-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-string-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-synch-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-synch-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-synch-l1-2-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-synch-l1-2-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-sysinfo-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-sysinfo-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-timezone-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-timezone-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-core-util-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-core-util-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-crt-conio-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-crt-conio-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-crt-convert-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-crt-convert-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-crt-environment-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-crt-environment-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-crt-filesystem-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-crt-filesystem-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-crt-heap-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-crt-heap-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-crt-locale-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-crt-locale-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-crt-math-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-crt-math-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-crt-multibyte-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-crt-multibyte-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-crt-private-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-crt-private-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-crt-process-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-crt-process-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-crt-runtime-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-crt-runtime-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-crt-stdio-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-crt-stdio-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-crt-string-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-crt-string-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-crt-time-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-crt-time-l1-1-0.dll',
+   'BINARY'),
+  ('api-ms-win-crt-utility-l1-1-0.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\api-ms-win-crt-utility-l1-1-0.dll',
+   'BINARY'),
+  ('attrs-26.1.0.dist-info\\INSTALLER',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\attrs-26.1.0.dist-info\\INSTALLER',
+   'DATA'),
+  ('attrs-26.1.0.dist-info\\METADATA',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\attrs-26.1.0.dist-info\\METADATA',
+   'DATA'),
+  ('attrs-26.1.0.dist-info\\RECORD',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\attrs-26.1.0.dist-info\\RECORD',
+   'DATA'),
+  ('attrs-26.1.0.dist-info\\WHEEL',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\attrs-26.1.0.dist-info\\WHEEL',
+   'DATA'),
+  ('attrs-26.1.0.dist-info\\licenses\\LICENSE',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\attrs-26.1.0.dist-info\\licenses\\LICENSE',
+   'DATA'),
+  ('base_library.zip',
+   'D:\\visual studio documenti roz\\trelby\\build\\trelby\\base_library.zip',
+   'DATA'),
+  ('certifi\\cacert.pem',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\certifi\\cacert.pem',
+   'DATA'),
+  ('certifi\\py.typed',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\certifi\\py.typed',
+   'DATA'),
+  ('charset_normalizer\\cd.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\charset_normalizer\\cd.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('charset_normalizer\\md.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\charset_normalizer\\md.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('click-8.5.1.dist-info\\INSTALLER',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\click-8.5.1.dist-info\\INSTALLER',
+   'DATA'),
+  ('click-8.5.1.dist-info\\METADATA',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\click-8.5.1.dist-info\\METADATA',
+   'DATA'),
+  ('click-8.5.1.dist-info\\RECORD',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\click-8.5.1.dist-info\\RECORD',
+   'DATA'),
+  ('click-8.5.1.dist-info\\WHEEL',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\click-8.5.1.dist-info\\WHEEL',
+   'DATA'),
+  ('click-8.5.1.dist-info\\licenses\\LICENSE.txt',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\click-8.5.1.dist-info\\licenses\\LICENSE.txt',
+   'DATA'),
+  ('cryptography-51.0.1.dist-info\\INSTALLER',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\cryptography-51.0.1.dist-info\\INSTALLER',
+   'DATA'),
+  ('cryptography-51.0.1.dist-info\\METADATA',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\cryptography-51.0.1.dist-info\\METADATA',
+   'DATA'),
+  ('cryptography-51.0.1.dist-info\\RECORD',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\cryptography-51.0.1.dist-info\\RECORD',
+   'DATA'),
+  ('cryptography-51.0.1.dist-info\\WHEEL',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\cryptography-51.0.1.dist-info\\WHEEL',
+   'DATA'),
+  ('cryptography-51.0.1.dist-info\\licenses\\LICENSE',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\cryptography-51.0.1.dist-info\\licenses\\LICENSE',
+   'DATA'),
+  ('cryptography-51.0.1.dist-info\\licenses\\LICENSE.APACHE',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\cryptography-51.0.1.dist-info\\licenses\\LICENSE.APACHE',
+   'DATA'),
+  ('cryptography-51.0.1.dist-info\\licenses\\LICENSE.BSD',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\cryptography-51.0.1.dist-info\\licenses\\LICENSE.BSD',
+   'DATA'),
+  ('cryptography-51.0.1.dist-info\\sboms\\cryptography-rust.cyclonedx.json',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\cryptography-51.0.1.dist-info\\sboms\\cryptography-rust.cyclonedx.json',
+   'DATA'),
+  ('cryptography-51.0.1.dist-info\\sboms\\sbom.json',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\cryptography-51.0.1.dist-info\\sboms\\sbom.json',
+   'DATA'),
+  ('cryptography\\hazmat\\bindings\\_rust.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\cryptography\\hazmat\\bindings\\_rust.pyd',
+   'EXTENSION'),
+  ('jsonschema-4.26.0.dist-info\\INSTALLER',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\jsonschema-4.26.0.dist-info\\INSTALLER',
+   'DATA'),
+  ('jsonschema-4.26.0.dist-info\\METADATA',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\jsonschema-4.26.0.dist-info\\METADATA',
+   'DATA'),
+  ('jsonschema-4.26.0.dist-info\\RECORD',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\jsonschema-4.26.0.dist-info\\RECORD',
+   'DATA'),
+  ('jsonschema-4.26.0.dist-info\\WHEEL',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\jsonschema-4.26.0.dist-info\\WHEEL',
+   'DATA'),
+  ('jsonschema-4.26.0.dist-info\\entry_points.txt',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\jsonschema-4.26.0.dist-info\\entry_points.txt',
+   'DATA'),
+  ('jsonschema-4.26.0.dist-info\\licenses\\COPYING',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\jsonschema-4.26.0.dist-info\\licenses\\COPYING',
+   'DATA'),
+  ('jsonschema\\benchmarks\\issue232\\issue.json',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\jsonschema\\benchmarks\\issue232\\issue.json',
+   'DATA'),
+  ('jsonschema_specifications\\schemas\\draft201909\\metaschema.json',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\jsonschema_specifications\\schemas\\draft201909\\metaschema.json',
+   'DATA'),
+  ('jsonschema_specifications\\schemas\\draft201909\\vocabularies\\applicator',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\jsonschema_specifications\\schemas\\draft201909\\vocabularies\\applicator',
+   'DATA'),
+  ('jsonschema_specifications\\schemas\\draft201909\\vocabularies\\content',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\jsonschema_specifications\\schemas\\draft201909\\vocabularies\\content',
+   'DATA'),
+  ('jsonschema_specifications\\schemas\\draft201909\\vocabularies\\core',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\jsonschema_specifications\\schemas\\draft201909\\vocabularies\\core',
+   'DATA'),
+  ('jsonschema_specifications\\schemas\\draft201909\\vocabularies\\format',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\jsonschema_specifications\\schemas\\draft201909\\vocabularies\\format',
+   'DATA'),
+  ('jsonschema_specifications\\schemas\\draft201909\\vocabularies\\meta-data',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\jsonschema_specifications\\schemas\\draft201909\\vocabularies\\meta-data',
+   'DATA'),
+  ('jsonschema_specifications\\schemas\\draft201909\\vocabularies\\validation',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\jsonschema_specifications\\schemas\\draft201909\\vocabularies\\validation',
+   'DATA'),
+  ('jsonschema_specifications\\schemas\\draft202012\\metaschema.json',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\jsonschema_specifications\\schemas\\draft202012\\metaschema.json',
+   'DATA'),
+  ('jsonschema_specifications\\schemas\\draft202012\\vocabularies\\applicator',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\jsonschema_specifications\\schemas\\draft202012\\vocabularies\\applicator',
+   'DATA'),
+  ('jsonschema_specifications\\schemas\\draft202012\\vocabularies\\content',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\jsonschema_specifications\\schemas\\draft202012\\vocabularies\\content',
+   'DATA'),
+  ('jsonschema_specifications\\schemas\\draft202012\\vocabularies\\core',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\jsonschema_specifications\\schemas\\draft202012\\vocabularies\\core',
+   'DATA'),
+  ('jsonschema_specifications\\schemas\\draft202012\\vocabularies\\format-annotation',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\jsonschema_specifications\\schemas\\draft202012\\vocabularies\\format-annotation',
+   'DATA'),
+  ('jsonschema_specifications\\schemas\\draft202012\\vocabularies\\format-assertion',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\jsonschema_specifications\\schemas\\draft202012\\vocabularies\\format-assertion',
+   'DATA'),
+  ('jsonschema_specifications\\schemas\\draft202012\\vocabularies\\meta-data',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\jsonschema_specifications\\schemas\\draft202012\\vocabularies\\meta-data',
+   'DATA'),
+  ('jsonschema_specifications\\schemas\\draft202012\\vocabularies\\unevaluated',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\jsonschema_specifications\\schemas\\draft202012\\vocabularies\\unevaluated',
+   'DATA'),
+  ('jsonschema_specifications\\schemas\\draft202012\\vocabularies\\validation',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\jsonschema_specifications\\schemas\\draft202012\\vocabularies\\validation',
+   'DATA'),
+  ('jsonschema_specifications\\schemas\\draft3\\metaschema.json',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\jsonschema_specifications\\schemas\\draft3\\metaschema.json',
+   'DATA'),
+  ('jsonschema_specifications\\schemas\\draft4\\metaschema.json',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\jsonschema_specifications\\schemas\\draft4\\metaschema.json',
+   'DATA'),
+  ('jsonschema_specifications\\schemas\\draft6\\metaschema.json',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\jsonschema_specifications\\schemas\\draft6\\metaschema.json',
+   'DATA'),
+  ('jsonschema_specifications\\schemas\\draft7\\metaschema.json',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\jsonschema_specifications\\schemas\\draft7\\metaschema.json',
+   'DATA'),
+  ('keyring-25.7.0.dist-info\\INSTALLER',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\keyring-25.7.0.dist-info\\INSTALLER',
+   'DATA'),
+  ('keyring-25.7.0.dist-info\\METADATA',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\keyring-25.7.0.dist-info\\METADATA',
+   'DATA'),
+  ('keyring-25.7.0.dist-info\\RECORD',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\keyring-25.7.0.dist-info\\RECORD',
+   'DATA'),
+  ('keyring-25.7.0.dist-info\\REQUESTED',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\keyring-25.7.0.dist-info\\REQUESTED',
+   'DATA'),
+  ('keyring-25.7.0.dist-info\\WHEEL',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\keyring-25.7.0.dist-info\\WHEEL',
+   'DATA'),
+  ('keyring-25.7.0.dist-info\\entry_points.txt',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\keyring-25.7.0.dist-info\\entry_points.txt',
+   'DATA'),
+  ('keyring-25.7.0.dist-info\\licenses\\LICENSE',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\keyring-25.7.0.dist-info\\licenses\\LICENSE',
+   'DATA'),
+  ('keyring-25.7.0.dist-info\\top_level.txt',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\keyring-25.7.0.dist-info\\top_level.txt',
+   'DATA'),
+  ('libcrypto-3.dll',
+   'C:\\Program Files\\Python315\\DLLs\\libcrypto-3.dll',
+   'BINARY'),
+  ('libffi-8.dll',
+   'C:\\Program Files\\Python315\\DLLs\\libffi-8.dll',
+   'BINARY'),
+  ('libssl-3.dll',
+   'C:\\Program Files\\Python315\\DLLs\\libssl-3.dll',
+   'BINARY'),
+  ('lxml\\_elementpath.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\lxml\\_elementpath.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('lxml\\builder.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\lxml\\builder.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('lxml\\etree.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\lxml\\etree.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('lxml\\html\\_difflib.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\lxml\\html\\_difflib.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('lxml\\html\\diff.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\lxml\\html\\diff.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('lxml\\isoschematron\\resources\\rng\\iso-schematron.rng',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\lxml\\isoschematron\\resources\\rng\\iso-schematron.rng',
+   'DATA'),
+  ('lxml\\isoschematron\\resources\\xsl\\RNG2Schtrn.xsl',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\lxml\\isoschematron\\resources\\xsl\\RNG2Schtrn.xsl',
+   'DATA'),
+  ('lxml\\isoschematron\\resources\\xsl\\XSD2Schtrn.xsl',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\lxml\\isoschematron\\resources\\xsl\\XSD2Schtrn.xsl',
+   'DATA'),
+  ('lxml\\isoschematron\\resources\\xsl\\iso-schematron-xslt1\\iso_abstract_expand.xsl',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\lxml\\isoschematron\\resources\\xsl\\iso-schematron-xslt1\\iso_abstract_expand.xsl',
+   'DATA'),
+  ('lxml\\isoschematron\\resources\\xsl\\iso-schematron-xslt1\\iso_dsdl_include.xsl',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\lxml\\isoschematron\\resources\\xsl\\iso-schematron-xslt1\\iso_dsdl_include.xsl',
+   'DATA'),
+  ('lxml\\isoschematron\\resources\\xsl\\iso-schematron-xslt1\\iso_schematron_message.xsl',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\lxml\\isoschematron\\resources\\xsl\\iso-schematron-xslt1\\iso_schematron_message.xsl',
+   'DATA'),
+  ('lxml\\isoschematron\\resources\\xsl\\iso-schematron-xslt1\\iso_schematron_skeleton_for_xslt1.xsl',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\lxml\\isoschematron\\resources\\xsl\\iso-schematron-xslt1\\iso_schematron_skeleton_for_xslt1.xsl',
+   'DATA'),
+  ('lxml\\isoschematron\\resources\\xsl\\iso-schematron-xslt1\\iso_svrl_for_xslt1.xsl',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\lxml\\isoschematron\\resources\\xsl\\iso-schematron-xslt1\\iso_svrl_for_xslt1.xsl',
+   'DATA'),
+  ('lxml\\isoschematron\\resources\\xsl\\iso-schematron-xslt1\\readme.txt',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\lxml\\isoschematron\\resources\\xsl\\iso-schematron-xslt1\\readme.txt',
+   'DATA'),
+  ('lxml\\objectify.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\lxml\\objectify.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('lxml\\sax.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\lxml\\sax.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('mcp-1.30.0.dist-info\\INSTALLER',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\mcp-1.30.0.dist-info\\INSTALLER',
+   'DATA'),
+  ('mcp-1.30.0.dist-info\\METADATA',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\mcp-1.30.0.dist-info\\METADATA',
+   'DATA'),
+  ('mcp-1.30.0.dist-info\\RECORD',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\mcp-1.30.0.dist-info\\RECORD',
+   'DATA'),
+  ('mcp-1.30.0.dist-info\\REQUESTED',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\mcp-1.30.0.dist-info\\REQUESTED',
+   'DATA'),
+  ('mcp-1.30.0.dist-info\\WHEEL',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\mcp-1.30.0.dist-info\\WHEEL',
+   'DATA'),
+  ('mcp-1.30.0.dist-info\\entry_points.txt',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\mcp-1.30.0.dist-info\\entry_points.txt',
+   'DATA'),
+  ('mcp-1.30.0.dist-info\\licenses\\LICENSE',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\mcp-1.30.0.dist-info\\licenses\\LICENSE',
+   'DATA'),
+  ('mfc140u.dll',
+   'C:\\Program Files\\ImageMagick-7.1.2-Q16-HDRI\\mfc140u.dll',
+   'BINARY'),
+  ('numpy-2.5.5.dist-info\\DELVEWHEEL',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy-2.5.5.dist-info\\DELVEWHEEL',
+   'DATA'),
+  ('numpy-2.5.5.dist-info\\INSTALLER',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy-2.5.5.dist-info\\INSTALLER',
+   'DATA'),
+  ('numpy-2.5.5.dist-info\\METADATA',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy-2.5.5.dist-info\\METADATA',
+   'DATA'),
+  ('numpy-2.5.5.dist-info\\RECORD',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy-2.5.5.dist-info\\RECORD',
+   'DATA'),
+  ('numpy-2.5.5.dist-info\\WHEEL',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy-2.5.5.dist-info\\WHEEL',
+   'DATA'),
+  ('numpy-2.5.5.dist-info\\entry_points.txt',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy-2.5.5.dist-info\\entry_points.txt',
+   'DATA'),
+  ('numpy-2.5.5.dist-info\\licenses\\LICENSE.txt',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy-2.5.5.dist-info\\licenses\\LICENSE.txt',
+   'DATA'),
+  ('numpy-2.5.5.dist-info\\licenses\\numpy\\_core\\include\\numpy\\libdivide\\LICENSE.txt',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy-2.5.5.dist-info\\licenses\\numpy\\_core\\include\\numpy\\libdivide\\LICENSE.txt',
+   'DATA'),
+  ('numpy-2.5.5.dist-info\\licenses\\numpy\\_core\\src\\common\\pythoncapi-compat\\COPYING',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy-2.5.5.dist-info\\licenses\\numpy\\_core\\src\\common\\pythoncapi-compat\\COPYING',
+   'DATA'),
+  ('numpy-2.5.5.dist-info\\licenses\\numpy\\_core\\src\\highway\\LICENSE',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy-2.5.5.dist-info\\licenses\\numpy\\_core\\src\\highway\\LICENSE',
+   'DATA'),
+  ('numpy-2.5.5.dist-info\\licenses\\numpy\\_core\\src\\multiarray\\dragon4_LICENSE.txt',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy-2.5.5.dist-info\\licenses\\numpy\\_core\\src\\multiarray\\dragon4_LICENSE.txt',
+   'DATA'),
+  ('numpy-2.5.5.dist-info\\licenses\\numpy\\_core\\src\\npysort\\x86-simd-sort\\LICENSE.md',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy-2.5.5.dist-info\\licenses\\numpy\\_core\\src\\npysort\\x86-simd-sort\\LICENSE.md',
+   'DATA'),
+  ('numpy-2.5.5.dist-info\\licenses\\numpy\\_core\\src\\umath\\svml\\LICENSE',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy-2.5.5.dist-info\\licenses\\numpy\\_core\\src\\umath\\svml\\LICENSE',
+   'DATA'),
+  ('numpy-2.5.5.dist-info\\licenses\\numpy\\fft\\pocketfft\\LICENSE.md',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy-2.5.5.dist-info\\licenses\\numpy\\fft\\pocketfft\\LICENSE.md',
+   'DATA'),
+  ('numpy-2.5.5.dist-info\\licenses\\numpy\\linalg\\lapack_lite\\LICENSE.txt',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy-2.5.5.dist-info\\licenses\\numpy\\linalg\\lapack_lite\\LICENSE.txt',
+   'DATA'),
+  ('numpy-2.5.5.dist-info\\licenses\\numpy\\ma\\LICENSE',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy-2.5.5.dist-info\\licenses\\numpy\\ma\\LICENSE',
+   'DATA'),
+  ('numpy-2.5.5.dist-info\\licenses\\numpy\\random\\LICENSE.md',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy-2.5.5.dist-info\\licenses\\numpy\\random\\LICENSE.md',
+   'DATA'),
+  ('numpy-2.5.5.dist-info\\licenses\\numpy\\random\\src\\distributions\\LICENSE.md',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy-2.5.5.dist-info\\licenses\\numpy\\random\\src\\distributions\\LICENSE.md',
+   'DATA'),
+  ('numpy-2.5.5.dist-info\\licenses\\numpy\\random\\src\\mt19937\\LICENSE.md',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy-2.5.5.dist-info\\licenses\\numpy\\random\\src\\mt19937\\LICENSE.md',
+   'DATA'),
+  ('numpy-2.5.5.dist-info\\licenses\\numpy\\random\\src\\pcg64\\LICENSE.md',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy-2.5.5.dist-info\\licenses\\numpy\\random\\src\\pcg64\\LICENSE.md',
+   'DATA'),
+  ('numpy-2.5.5.dist-info\\licenses\\numpy\\random\\src\\philox\\LICENSE.md',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy-2.5.5.dist-info\\licenses\\numpy\\random\\src\\philox\\LICENSE.md',
+   'DATA'),
+  ('numpy-2.5.5.dist-info\\licenses\\numpy\\random\\src\\sfc64\\LICENSE.md',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy-2.5.5.dist-info\\licenses\\numpy\\random\\src\\sfc64\\LICENSE.md',
+   'DATA'),
+  ('numpy-2.5.5.dist-info\\licenses\\numpy\\random\\src\\splitmix64\\LICENSE.md',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy-2.5.5.dist-info\\licenses\\numpy\\random\\src\\splitmix64\\LICENSE.md',
+   'DATA'),
+  ('numpy.libs\\libscipy_openblas64_-4e39871015dc1470c682dc512497ee22.dll',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy.libs\\libscipy_openblas64_-4e39871015dc1470c682dc512497ee22.dll',
+   'BINARY'),
+  ('numpy.libs\\msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy.libs\\msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll',
+   'BINARY'),
+  ('numpy\\_core\\_multiarray_tests.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy\\_core\\_multiarray_tests.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('numpy\\_core\\_multiarray_umath.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy\\_core\\_multiarray_umath.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('numpy\\fft\\_pocketfft_umath.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy\\fft\\_pocketfft_umath.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('numpy\\linalg\\_umath_linalg.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy\\linalg\\_umath_linalg.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('numpy\\random\\_bounded_integers.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy\\random\\_bounded_integers.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('numpy\\random\\_common.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy\\random\\_common.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('numpy\\random\\_generator.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy\\random\\_generator.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('numpy\\random\\_mt19937.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy\\random\\_mt19937.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('numpy\\random\\_pcg64.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy\\random\\_pcg64.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('numpy\\random\\_philox.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy\\random\\_philox.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('numpy\\random\\_sfc64.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy\\random\\_sfc64.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('numpy\\random\\bit_generator.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy\\random\\bit_generator.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('numpy\\random\\mtrand.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\numpy\\random\\mtrand.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('pluggy-1.7.0.dist-info\\INSTALLER',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\pluggy-1.7.0.dist-info\\INSTALLER',
+   'DATA'),
+  ('pluggy-1.7.0.dist-info\\METADATA',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\pluggy-1.7.0.dist-info\\METADATA',
+   'DATA'),
+  ('pluggy-1.7.0.dist-info\\RECORD',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\pluggy-1.7.0.dist-info\\RECORD',
+   'DATA'),
+  ('pluggy-1.7.0.dist-info\\WHEEL',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\pluggy-1.7.0.dist-info\\WHEEL',
+   'DATA'),
+  ('pluggy-1.7.0.dist-info\\licenses\\LICENSE',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\pluggy-1.7.0.dist-info\\licenses\\LICENSE',
+   'DATA'),
+  ('pluggy-1.7.0.dist-info\\top_level.txt',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\pluggy-1.7.0.dist-info\\top_level.txt',
+   'DATA'),
+  ('pydantic-2.14.4.dist-info\\INSTALLER',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\pydantic-2.14.4.dist-info\\INSTALLER',
+   'DATA'),
+  ('pydantic-2.14.4.dist-info\\METADATA',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\pydantic-2.14.4.dist-info\\METADATA',
+   'DATA'),
+  ('pydantic-2.14.4.dist-info\\RECORD',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\pydantic-2.14.4.dist-info\\RECORD',
+   'DATA'),
+  ('pydantic-2.14.4.dist-info\\WHEEL',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\pydantic-2.14.4.dist-info\\WHEEL',
+   'DATA'),
+  ('pydantic-2.14.4.dist-info\\licenses\\LICENSE',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\pydantic-2.14.4.dist-info\\licenses\\LICENSE',
+   'DATA'),
+  ('pydantic_core\\_pydantic_core.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\pydantic_core\\_pydantic_core.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('pyexpat.pyd',
+   'C:\\Program Files\\Python315\\DLLs\\pyexpat.pyd',
+   'EXTENSION'),
+  ('python315.dll', 'C:\\Program Files\\Python315\\python315.dll', 'BINARY'),
+  ('pythonwin\\win32ui.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\pythonwin\\win32ui.pyd',
+   'EXTENSION'),
+  ('pythonwin\\win32uiole.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\pythonwin\\win32uiole.pyd',
+   'EXTENSION'),
+  ('pywin32_system32\\pythoncom315.dll',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\pywin32_system32\\pythoncom315.dll',
+   'BINARY'),
+  ('pywin32_system32\\pywintypes315.dll',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\pywin32_system32\\pywintypes315.dll',
+   'BINARY'),
+  ('rpds\\rpds.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\rpds\\rpds.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('select.pyd', 'C:\\Program Files\\Python315\\DLLs\\select.pyd', 'EXTENSION'),
+  ('setuptools\\_vendor\\importlib_metadata-8.7.1.dist-info\\INSTALLER',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\setuptools\\_vendor\\importlib_metadata-8.7.1.dist-info\\INSTALLER',
+   'DATA'),
+  ('setuptools\\_vendor\\importlib_metadata-8.7.1.dist-info\\METADATA',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\setuptools\\_vendor\\importlib_metadata-8.7.1.dist-info\\METADATA',
+   'DATA'),
+  ('setuptools\\_vendor\\importlib_metadata-8.7.1.dist-info\\RECORD',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\setuptools\\_vendor\\importlib_metadata-8.7.1.dist-info\\RECORD',
+   'DATA'),
+  ('setuptools\\_vendor\\importlib_metadata-8.7.1.dist-info\\REQUESTED',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\setuptools\\_vendor\\importlib_metadata-8.7.1.dist-info\\REQUESTED',
+   'DATA'),
+  ('setuptools\\_vendor\\importlib_metadata-8.7.1.dist-info\\WHEEL',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\setuptools\\_vendor\\importlib_metadata-8.7.1.dist-info\\WHEEL',
+   'DATA'),
+  ('setuptools\\_vendor\\importlib_metadata-8.7.1.dist-info\\licenses\\LICENSE',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\setuptools\\_vendor\\importlib_metadata-8.7.1.dist-info\\licenses\\LICENSE',
+   'DATA'),
+  ('setuptools\\_vendor\\importlib_metadata-8.7.1.dist-info\\top_level.txt',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\setuptools\\_vendor\\importlib_metadata-8.7.1.dist-info\\top_level.txt',
+   'DATA'),
+  ('setuptools\\_vendor\\jaraco\\text\\Lorem ipsum.txt',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\setuptools\\_vendor\\jaraco\\text\\Lorem '
+   'ipsum.txt',
+   'DATA'),
+  ('trelby\\dict_en.dat',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\dict_en.dat',
+   'DATA'),
+  ('trelby\\fileformat.txt',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\fileformat.txt',
+   'DATA'),
+  ('trelby\\locales\\en\\LC_MESSAGES\\trelby.mo',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\trelby\\locales\\en\\LC_MESSAGES\\trelby.mo',
+   'DATA'),
+  ('trelby\\locales\\it\\LC_MESSAGES\\trelby.mo',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\trelby\\locales\\it\\LC_MESSAGES\\trelby.mo',
+   'DATA'),
+  ('trelby\\names.txt',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\names.txt',
+   'DATA'),
+  ('trelby\\resources\\README',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\README',
+   'DATA'),
+  ('trelby\\resources\\close.png',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\close.png',
+   'DATA'),
+  ('trelby\\resources\\close.svg',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\close.svg',
+   'DATA'),
+  ('trelby\\resources\\drawing.svg',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\drawing.svg',
+   'DATA'),
+  ('trelby\\resources\\export.svg',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\export.svg',
+   'DATA'),
+  ('trelby\\resources\\find.svg',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\find.svg',
+   'DATA'),
+  ('trelby\\resources\\fullscreen.png',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\fullscreen.png',
+   'DATA'),
+  ('trelby\\resources\\icon128.png',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\icon128.png',
+   'DATA'),
+  ('trelby\\resources\\icon16.png',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\icon16.png',
+   'DATA'),
+  ('trelby\\resources\\icon256.ico',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\icon256.ico',
+   'DATA'),
+  ('trelby\\resources\\icon256.png',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\icon256.png',
+   'DATA'),
+  ('trelby\\resources\\icon32.png',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\icon32.png',
+   'DATA'),
+  ('trelby\\resources\\icon64.png',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\icon64.png',
+   'DATA'),
+  ('trelby\\resources\\import.svg',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\import.svg',
+   'DATA'),
+  ('trelby\\resources\\layout.svg',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\layout.svg',
+   'DATA'),
+  ('trelby\\resources\\logo.jpg',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\logo.jpg',
+   'DATA'),
+  ('trelby\\resources\\new.svg',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\new.svg',
+   'DATA'),
+  ('trelby\\resources\\open.svg',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\open.svg',
+   'DATA'),
+  ('trelby\\resources\\pdf.png',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\pdf.png',
+   'DATA'),
+  ('trelby\\resources\\pdf.svg',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\pdf.svg',
+   'DATA'),
+  ('trelby\\resources\\quotes.txt',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\quotes.txt',
+   'DATA'),
+  ('trelby\\resources\\redo.svg',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\redo.svg',
+   'DATA'),
+  ('trelby\\resources\\report.svg',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\report.svg',
+   'DATA'),
+  ('trelby\\resources\\save.svg',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\save.svg',
+   'DATA'),
+  ('trelby\\resources\\saveas.svg',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\saveas.svg',
+   'DATA'),
+  ('trelby\\resources\\scrset.png',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\scrset.png',
+   'DATA'),
+  ('trelby\\resources\\scrset.svg',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\scrset.svg',
+   'DATA'),
+  ('trelby\\resources\\settings.png',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\settings.png',
+   'DATA'),
+  ('trelby\\resources\\settings.svg',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\settings.svg',
+   'DATA'),
+  ('trelby\\resources\\tools.svg',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\tools.svg',
+   'DATA'),
+  ('trelby\\resources\\trelby.desktop',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\trelby.desktop',
+   'DATA'),
+  ('trelby\\resources\\trelby.svg',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\trelby.svg',
+   'DATA'),
+  ('trelby\\resources\\undo.svg',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\undo.svg',
+   'DATA'),
+  ('trelby\\resources\\view.svg',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\resources\\view.svg',
+   'DATA'),
+  ('trelby\\sample.trelby',
+   'D:\\visual studio documenti roz\\trelby\\trelby\\sample.trelby',
+   'DATA'),
+  ('ucrtbase.dll',
+   'C:\\Program Files (x86)\\Windows Kits\\10\\Windows Performance '
+   'Toolkit\\ucrtbase.dll',
+   'BINARY'),
+  ('unicodedata.pyd',
+   'C:\\Program Files\\Python315\\DLLs\\unicodedata.pyd',
+   'EXTENSION'),
+  ('win32\\_win32sysloader.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\win32\\_win32sysloader.pyd',
+   'EXTENSION'),
+  ('win32\\_winxptheme.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\win32\\_winxptheme.pyd',
+   'EXTENSION'),
+  ('win32\\win32api.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\win32\\win32api.pyd',
+   'EXTENSION'),
+  ('win32\\win32console.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\win32\\win32console.pyd',
+   'EXTENSION'),
+  ('win32\\win32cred.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\win32\\win32cred.pyd',
+   'EXTENSION'),
+  ('win32\\win32event.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\win32\\win32event.pyd',
+   'EXTENSION'),
+  ('win32\\win32evtlog.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\win32\\win32evtlog.pyd',
+   'EXTENSION'),
+  ('win32\\win32gui.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\win32\\win32gui.pyd',
+   'EXTENSION'),
+  ('win32\\win32job.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\win32\\win32job.pyd',
+   'EXTENSION'),
+  ('win32\\win32pdh.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\win32\\win32pdh.pyd',
+   'EXTENSION'),
+  ('win32\\win32trace.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\win32\\win32trace.pyd',
+   'EXTENSION'),
+  ('wx\\_adv.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\_adv.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('wx\\_aui.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\_aui.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('wx\\_core.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\_core.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('wx\\_dataview.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\_dataview.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('wx\\_glcanvas.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\_glcanvas.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('wx\\_grid.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\_grid.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('wx\\_html.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\_html.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('wx\\_html2.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\_html2.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('wx\\_media.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\_media.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('wx\\_msw.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\_msw.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('wx\\_propgrid.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\_propgrid.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('wx\\_ribbon.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\_ribbon.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('wx\\_richtext.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\_richtext.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('wx\\_stc.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\_stc.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('wx\\_xml.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\_xml.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('wx\\_xrc.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\_xrc.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('wx\\lib\\pubsub\\__init__.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\__init__.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\__init__.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\__init__.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\arg1\\__init__.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\arg1\\__init__.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\arg1\\listenerimpl.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\arg1\\listenerimpl.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\arg1\\publisher.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\arg1\\publisher.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\arg1\\publishermixin.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\arg1\\publishermixin.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\arg1\\topicargspecimpl.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\arg1\\topicargspecimpl.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\arg1\\topicmgrimpl.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\arg1\\topicmgrimpl.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\callables.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\callables.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\itopicdefnprovider.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\itopicdefnprovider.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\kwargs\\__init__.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\kwargs\\__init__.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\kwargs\\datamsg.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\kwargs\\datamsg.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\kwargs\\listenerimpl.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\kwargs\\listenerimpl.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\kwargs\\publisher.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\kwargs\\publisher.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\kwargs\\publishermixin.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\kwargs\\publishermixin.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\kwargs\\topicargspecimpl.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\kwargs\\topicargspecimpl.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\kwargs\\topicmgrimpl.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\kwargs\\topicmgrimpl.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\listener.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\listener.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\listenerbase.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\listenerbase.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\notificationmgr.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\notificationmgr.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\publisherbase.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\publisherbase.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\topicargspec.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\topicargspec.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\topicdefnprovider.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\topicdefnprovider.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\topicexc.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\topicexc.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\topicmgr.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\topicmgr.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\topicobj.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\topicobj.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\topictreetraverser.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\topictreetraverser.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\topicutils.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\topicutils.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\treeconfig.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\treeconfig.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\validatedefnargs.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\validatedefnargs.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\core\\weakmethod.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\core\\weakmethod.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\policies.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\policies.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\pub.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\pub.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\setuparg1.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\setuparg1.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\setupkwargs.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\setupkwargs.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\utils\\__init__.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\utils\\__init__.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\utils\\exchandling.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\utils\\exchandling.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\utils\\misc.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\utils\\misc.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\utils\\notification.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\utils\\notification.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\utils\\topictreeprinter.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\utils\\topictreeprinter.py',
+   'DATA'),
+  ('wx\\lib\\pubsub\\utils\\xmltopicdefnprovider.py',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\lib\\pubsub\\utils\\xmltopicdefnprovider.py',
+   'DATA'),
+  ('wx\\siplib.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\siplib.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('wx\\svg\\_nanosvg.cp315-win_amd64.pyd',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\svg\\_nanosvg.cp315-win_amd64.pyd',
+   'EXTENSION'),
+  ('wx\\wxbase34u_net_vc_x64.dll',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\wxbase34u_net_vc_x64.dll',
+   'BINARY'),
+  ('wx\\wxbase34u_vc_x64.dll',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\wxbase34u_vc_x64.dll',
+   'BINARY'),
+  ('wx\\wxbase34u_xml_vc_x64.dll',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\wxbase34u_xml_vc_x64.dll',
+   'BINARY'),
+  ('wx\\wxmsw34u_aui_vc_x64.dll',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\wxmsw34u_aui_vc_x64.dll',
+   'BINARY'),
+  ('wx\\wxmsw34u_core_vc_x64.dll',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\wxmsw34u_core_vc_x64.dll',
+   'BINARY'),
+  ('wx\\wxmsw34u_gl_vc_x64.dll',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\wxmsw34u_gl_vc_x64.dll',
+   'BINARY'),
+  ('wx\\wxmsw34u_html_vc_x64.dll',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\wxmsw34u_html_vc_x64.dll',
+   'BINARY'),
+  ('wx\\wxmsw34u_media_vc_x64.dll',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\wxmsw34u_media_vc_x64.dll',
+   'BINARY'),
+  ('wx\\wxmsw34u_propgrid_vc_x64.dll',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\wxmsw34u_propgrid_vc_x64.dll',
+   'BINARY'),
+  ('wx\\wxmsw34u_ribbon_vc_x64.dll',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\wxmsw34u_ribbon_vc_x64.dll',
+   'BINARY'),
+  ('wx\\wxmsw34u_richtext_vc_x64.dll',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\wxmsw34u_richtext_vc_x64.dll',
+   'BINARY'),
+  ('wx\\wxmsw34u_stc_vc_x64.dll',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\wxmsw34u_stc_vc_x64.dll',
+   'BINARY'),
+  ('wx\\wxmsw34u_webview_vc_x64.dll',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\wxmsw34u_webview_vc_x64.dll',
+   'BINARY'),
+  ('wx\\wxmsw34u_xrc_vc_x64.dll',
+   'D:\\visual studio documenti '
+   'roz\\trelby\\venv\\Lib\\site-packages\\wx\\wxmsw34u_xrc_vc_x64.dll',
+   'BINARY')],)

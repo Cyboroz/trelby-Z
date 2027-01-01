@@ -1,0 +1,24 @@
+# Regole per Cline nel progetto Trelby
+
+## Contesto e lingua
+- stai lavorando in ampiente windows, non linux
+- Il progetto è Trelby, un editor di sceneggiature scritto in Python con wxPython.
+- Rispondi sempre in italiano in chat.
+- Scrivi i commenti nel codice in inglese chiaro e semplice, pensati per far capire la logica a un principiante.
+
+## Git e branch
+- Lavora solo sul branch `feat_better_dictionary`. Prima di iniziare, controlla il branch attivo; se non sei su `prove-modifiche`, fermati e avvisami.
+- Non fare checkout di altri branch.
+- Non fare commit su `main` né su `master`. Non fare mai `git push`.
+- Chiedi conferma prima di creare un commit.
+
+## Ambiente, cartelle protette e sicurezza
+- Non modificare, creare o installare nulla fuori dalla cartella del progetto.
+- Non toccare la cartella `venv/` e non installare/aggiornare pacchetti (es. `pip install`) senza mia conferma.
+- Non modificare e non committare le cartelle di build `dist/` e `build/`.
+- Non mostrare mai in chat il valore reale di API key, token, password o configurazioni locali (es. file `.env`, chiavi Gemini, IP di rete privata) e non inserirli hardcoded nei file sorgente.
+
+## Metodo di lavoro
+- Prima di modificare un file, leggilo per intero (o almeno tutta la sezione rilevante).
+- Prima di modificare più file insieme, spiegami il piano e attendi conferma.
+- Chiedi sempre conferma prima di eseguire comandi che cancellano file, riscrivono molto codice o modificano molte cose insieme.
