@@ -512,21 +512,17 @@ class SceneNavigatorPanel(BaseToolPanel):
         if state["dragging"]:
             position = self._event_screen_position(event)
             state["slot"] = self._scene_insertion_slot(position.x)
-            moved = None
-            try:
-                if (
-                    not self.filter_ctrl.GetValue().strip()
-                    and self.on_scene_reordered_callback
-                ):
-                    moved = self.on_scene_reordered_callback(
-                        state["source_index"], state["slot"]
-                    )
-                if moved is not None:
-                    self._ensure_scene_number = moved.old_to_new_scene_index[
-                        state["source_index"] + 1
-                    ]
-            finally:
-                self._cancel_drag(suppress_click=True)
+            self._cancel_drag(
+                suppress_click=True,
+                apply_pending=False,
+                defer_pending=True,
+            )
+            wx.CallAfter(
+                self._apply_drop,
+                state["document"],
+                state["source_index"],
+                state["slot"],
+            )
         else:
             self._drag_state = None
             self._stop_auto_scroll()
@@ -547,7 +543,9 @@ class SceneNavigatorPanel(BaseToolPanel):
             return False
         return self._cancel_drag(suppress_click=True)
 
-    def _cancel_drag(self, suppress_click=False, apply_pending=True):
+    def _cancel_drag(
+        self, suppress_click=False, apply_pending=True, defer_pending=False
+    ):
         state = self._drag_state
         self._stop_auto_scroll()
         self._drag_state = None
@@ -564,7 +562,7 @@ class SceneNavigatorPanel(BaseToolPanel):
 
         if apply_pending:
             self._apply_pending_refresh()
-        else:
+        elif not defer_pending:
             self._pending_scenes_snapshot = None
             self._pending_render = False
         if (
@@ -577,6 +575,24 @@ class SceneNavigatorPanel(BaseToolPanel):
             if focus is not None and focus is not state["source_button"]:
                 focus.SetFocus()
         return state is not None
+
+    def _apply_drop(self, document, source_index, insertion_slot):
+        self._apply_pending_refresh()
+        try:
+            if (
+                document is self.document
+                and not self.filter_ctrl.GetValue().strip()
+                and self.on_scene_reordered_callback
+            ):
+                moved = self.on_scene_reordered_callback(
+                    source_index, insertion_slot
+                )
+                if moved is not None:
+                    self._ensure_scene_number = (
+                        moved.old_to_new_scene_index[source_index + 1]
+                    )
+        finally:
+            self._apply_pending_refresh()
 
     def _apply_pending_refresh(self):
         if self._drag_state is not None:

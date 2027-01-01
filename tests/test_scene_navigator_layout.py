@@ -93,7 +93,7 @@ def _run_wx_smoke():
         )
         assert wx.Window.FindFocus() is editor
 
-        for query, width in (("", 640), ("no matching scene", 900), ("1.", 480)):
+        for query, width in (("", 640), ("no matching scene", 900), ("1", 480)):
             frame.SetSize((width, 480))
             navigator.filter_ctrl.ChangeValue(query)
             navigator._render_scenes()
@@ -120,7 +120,7 @@ def _run_wx_smoke():
             def Skip(self):
                 pass
 
-        filtered_button = navigator.buttons[1]
+        filtered_button = next(iter(navigator.buttons.values()))
         navigator._on_mouse_left_down(
             MouseDownEvent(), navigator.scenes[0], filtered_button
         )

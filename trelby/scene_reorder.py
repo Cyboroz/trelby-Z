@@ -14,6 +14,11 @@ class SceneReorderUndo(undo.FullCopy):
 
     def undo(self, screenplay):
         undo.FullCopy.undo(self, screenplay)
+        screenplay.clearMark()
+        screenplay.clearAutoComp()
+        screenplay.validatePos()
+        screenplay.markChanged()
+        screenplay.paginate()
         if self.scene_link_changes and self.restore_scene_links:
             self.restore_scene_links(
                 self.document, self.scene_link_changes, True
@@ -21,6 +26,11 @@ class SceneReorderUndo(undo.FullCopy):
 
     def redo(self, screenplay):
         undo.FullCopy.redo(self, screenplay)
+        screenplay.clearMark()
+        screenplay.clearAutoComp()
+        screenplay.validatePos()
+        screenplay.markChanged()
+        screenplay.paginate()
         if self.scene_link_changes and self.restore_scene_links:
             self.restore_scene_links(
                 self.document, self.scene_link_changes, False
