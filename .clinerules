@@ -1,7 +1,7 @@
 # Regole per Cline nel progetto Trelby
 
 ## Contesto e lingua
-- stai lavorando in ampiente windows, non linux
+- stai lavorando in ampiente windows, non linux quindi devi usare comandi di powershell , non bash
 - Il progetto è Trelby-Z, un editor di sceneggiature scritto in Python con wxPython.
 - Rispondi sempre in italiano in chat, ma commenta il codice in inglese
 - Scrivi tanti commenti nel codice in inglese chiaro e semplice, pensati per far capire la logica a un principiante.
