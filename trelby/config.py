@@ -1,3 +1,9 @@
+# NOTE (static analysis / Pylance):
+# Warnings like '"_" is not defined (reportUndefinedVariable)' in this file are
+# expected false positives. Trelby installs the gettext translator `_()` into
+# Python's builtins at startup, so it is available at runtime without being
+# explicitly imported here.
+
 # see fileformat.txt for more detailed information about the various
 # defines found here.
 
@@ -436,7 +442,7 @@ class Config:
         t = Type(screenplay.ACTBREAK)
         t.beforeSpacing = 10
         t.indent = 25
-        t.width = 10
+        t.width = 20
         t.screen.isCaps = True
         t.screen.isBold = True
         t.screen.isUnderlined = True
