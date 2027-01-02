@@ -233,6 +233,9 @@ class AIRewriteDialog(wx.Dialog):
         self._cancel_event = None
         self._generation_started = None
         self._progress_message = _("Connessione al modello...")
+        
+        # Nuova proprietà per indicare se salvare come alternativa
+        self.save_as_alternative = False
 
         root = wx.BoxSizer(wx.VERTICAL)
 
@@ -311,10 +314,14 @@ class AIRewriteDialog(wx.Dialog):
         self.generate_button = wx.Button(self, wx.ID_ANY, _("Genera"))
         self.apply_button = wx.Button(self, wx.ID_OK, _("Applica"))
         self.apply_button.Disable()
+        # Nuovo pulsante "Salva come alternativa"
+        self.save_alt_btn = wx.Button(self, wx.ID_ANY, _("Salva come alternativa"))
+        self.save_alt_btn.Disable()  # Disabilitato all'inizio
         button_sizer.Add(self.cancel_button, 0, wx.RIGHT, 8)
         button_sizer.Add(self.context_button, 0, wx.RIGHT, 8)
         button_sizer.Add(self.generate_button, 0, wx.RIGHT, 8)
-        button_sizer.Add(self.apply_button, 0)
+        button_sizer.Add(self.apply_button, 0, wx.RIGHT, 8)
+        button_sizer.Add(self.save_alt_btn, 0)
         root.Add(button_sizer, 0, wx.EXPAND | wx.ALL, 10)
 
         self._apply_editor_font(font_size)
@@ -336,6 +343,8 @@ class AIRewriteDialog(wx.Dialog):
         )
         self.Bind(wx.EVT_BUTTON, self.OnGenerate, id=self.generate_button.GetId())
         self.Bind(wx.EVT_BUTTON, self.OnApply, id=self.apply_button.GetId())
+        # Binding per il nuovo pulsante
+        self.Bind(wx.EVT_BUTTON, self.OnSaveAsAlternative, id=self.save_alt_btn.GetId())
         self.Bind(wx.EVT_BUTTON, self.OnCancel, id=self.cancel_button.GetId())
         self.Bind(wx.EVT_CLOSE, self.OnClose)
 
@@ -368,6 +377,7 @@ class AIRewriteDialog(wx.Dialog):
             self.context_button,
             self.generate_button,
             self.apply_button,
+            self.save_alt_btn,  # Aggiunto il nuovo pulsante
         )
         for control in controls:
             font = control.GetFont()
@@ -440,6 +450,8 @@ class AIRewriteDialog(wx.Dialog):
             and bool(self.instruction_entry.GetValue().strip())
         )
         self.apply_button.Enable(not self._busy and self.blocks is not None)
+        # Abilita/disabilita il nuovo pulsante in base al contenuto
+        self.save_alt_btn.Enable(not self._busy and self.blocks is not None)
         self.cancel_button.Enable(True)
 
     def _discover_models(self):
@@ -630,6 +642,7 @@ class AIRewriteDialog(wx.Dialog):
         self.status_label.SetLabel(_("Elaborazione in corso... 0s"))
         self.status_text.SetValue("")
         self.apply_button.Disable()
+        self.save_alt_btn.Disable()  # Disabilita il nuovo pulsante durante la generazione
         self.timer.Start(1000)
         self._update_controls()
 
@@ -728,6 +741,16 @@ class AIRewriteDialog(wx.Dialog):
             return
         self._closing = True
         self.timer.Stop()
+        # Resetta la flag quando si applica direttamente
+        self.save_as_alternative = False
+        self.EndModal(wx.ID_OK)
+
+    def OnSaveAsAlternative(self, event):
+        """Salva la riscrittura generata come alternativa in alternatves.json"""
+        # Imposta la flag per indicare che si vuole salvare come alternativa
+        self.save_as_alternative = True
+        # Chiude il dialog con wx.ID_OK così il chiamante può controllare
+        # self.save_as_alternative
         self.EndModal(wx.ID_OK)
 
     def OnCancel(self, event=None):

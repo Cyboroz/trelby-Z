@@ -12,6 +12,7 @@ import wx
 import wx.svg
 
 import trelby
+import trelby.ai_alternatives as ai_alternatives
 import trelby.ai_config as ai_config
 import trelby.ai_context as ai_context
 import trelby.ai_rewrite as ai_rewrite
@@ -1415,19 +1416,48 @@ class MyFrame(wx.Frame):
             restore_auto_selection()
             return
 
-        try:
-            mcp_server._replace_selection_blocks(sp, blocks)
-            ctrl.makeLineVisible(sp.line)
-            ctrl.updateScreen()
-        except Exception as exc:
-            traceback.print_exc()
-            restore_auto_selection()
-            wx.MessageBox(
-                _("Impossibile applicare la riscrittura:\n{}").format(exc),
-                _("Errore"),
-                wx.OK | wx.ICON_ERROR,
-                self,
-            )
+        # Check if we should save as alternative instead of applying changes
+        if getattr(dlg, "save_as_alternative", False):
+            # Get alternatives data
+            alts = getattr(self.panel.ctrl, "_trelbyz_alternatives", None)
+            if alts is None:
+                alts = ai_alternatives.create_empty_alternatives()
+            
+            # Get the start line for the block
+            start_line = selected.lines[0].line
+            
+            # Get line type from first line
+            line_type = selected_lines[0]["type"]
+            
+            # Get original text
+            original_text = "\n".join(line["text"] for line in selected_lines)
+            
+            # Get rewritten text from the first block
+            rewritten_text = blocks[0]["text"] if blocks else ""
+            
+            # Add the alternative
+            ai_alternatives.add_alternative(alts, scene_id="", start_line=start_line, line_type=line_type, current_text=original_text, alternative_text=rewritten_text)
+            
+            # Save the alternatives data
+            self.panel.ctrl._trelbyz_alternatives = alts
+            
+            # Show confirmation message
+            wx.MessageBox(_("Alternative saved."), _("Success"), wx.OK | wx.ICON_INFORMATION, self)
+        else:
+            # Original behavior: apply changes
+            try:
+                mcp_server._replace_selection_blocks(sp, blocks)
+                ctrl.makeLineVisible(sp.line)
+                ctrl.updateScreen()
+            except Exception as exc:
+                traceback.print_exc()
+                restore_auto_selection()
+                wx.MessageBox(
+                    _("Impossibile applicare la riscrittura:\n{}").format(exc),
+                    _("Errore"),
+                    wx.OK | wx.ICON_ERROR,
+                    self,
+                )
 
     def OnAISettings(self, event=None):
         current_ctrl = self.panel.ctrl
