@@ -495,6 +495,55 @@ class MyCtrl(wx.Control):
 
         self.makeLineVisible(self.sp.line)
 
+    def _draw_alt_badge(self, dc, x, y, line_height, count):
+        label = "ALT" if count <= 1 else "ALT\u00d7{}".format(count)
+        badge_width = max(26, len(label) * 5 + 8)
+        badge_height = max(10, min(14, line_height - 2))
+        y += (line_height - badge_height) // 2
+        tail_width = 4
+        badge_item = self._alt_badge_item
+
+        old_pen = dc.GetPen()
+        old_brush = dc.GetBrush()
+        old_font = dc.GetFont()
+        old_text_foreground = dc.GetTextForeground()
+
+        dc.SetPen(wx.Pen(wx.Colour(178, 135, 4), 1))
+        dc.SetBrush(wx.Brush(wx.Colour(255, 213, 79)))
+        dc.DrawRoundedRectangle(x, y, badge_width, badge_height, 3)
+        middle_y = y + badge_height // 2
+        dc.DrawPolygon(
+            [
+                wx.Point(x + badge_width - 1, middle_y - 2),
+                wx.Point(x + badge_width + tail_width, middle_y),
+                wx.Point(x + badge_width - 1, middle_y + 2),
+            ]
+        )
+
+        dc.SetFont(
+            wx.Font(
+                7,
+                wx.FONTFAMILY_DEFAULT,
+                wx.FONTSTYLE_NORMAL,
+                wx.FONTWEIGHT_BOLD,
+            )
+        )
+        dc.SetTextForeground(wx.Colour(62, 39, 35))
+        text_width = len(label) * 5
+        dc.DrawText(
+            label,
+            x + max(2, (badge_width - text_width) // 2),
+            y + max(0, (badge_height - 9) // 2),
+        )
+
+        dc.SetPen(old_pen)
+        dc.SetBrush(old_brush)
+        dc.SetFont(old_font)
+        dc.SetTextForeground(old_text_foreground)
+        self._alt_badge_rects.append(
+            (wx.Rect(x, y, badge_width + tail_width, badge_height), badge_item)
+        )
+
     def OnLeftDown(self, event, mark=False):
         if not self.mouseSelectActive:
             self.sp.clearMark()
@@ -1464,6 +1513,9 @@ class MyCtrl(wx.Control):
         self.updateScreen()
 
     def OnPaint(self, event):
+        self._alt_badge_rects = []
+        self._alt_badge_item = None
+
         # ldkjfldsj = util.TimerDev("paint")
 
         ls = self.sp.lines
@@ -1493,6 +1545,22 @@ class MyCtrl(wx.Control):
         # for header texts. list objects are (x, y, width) tuples.
         ulines = []
         ulinesHdr = []
+
+        alt_items_by_line = {}
+        alternatives = getattr(self, "_trelbyz_alternatives", None)
+        if isinstance(alternatives, dict):
+            for item in alternatives.get("items", []):
+                if not isinstance(item, dict):
+                    continue
+                start_line = item.get("start_line")
+                item_alternatives = item.get("alternatives", [])
+                if (
+                    type(start_line) is int
+                    and isinstance(item_alternatives, list)
+                    and item_alternatives
+                ):
+                    alt_items_by_line.setdefault(start_line, []).append(item)
+        drawn_alt_lines = set()
 
         strings, dpages = self.gd.vm.getScreen(self, True, True)
 
@@ -1610,6 +1678,22 @@ class MyCtrl(wx.Control):
                     dc.SetPen(self.gd.cfgGui.cursorPen)
                     dc.SetBrush(self.gd.cfgGui.cursorBrush)
                     dc.DrawRectangle(t.x + cursorX, y, fx, fi.fy)
+
+                matching_alt_items = alt_items_by_line.get(i)
+                if matching_alt_items and i not in drawn_alt_lines:
+                    alt_count = sum(
+                        len(item.get("alternatives", [])) for item in matching_alt_items
+                    )
+                    badge_label = (
+                        "ALT" if alt_count <= 1 else "ALT\u00d7{}".format(alt_count)
+                    )
+                    badge_width = max(26, len(badge_label) * 5 + 8)
+                    badge_x = t.x - badge_width - 7 - 4
+                    if badge_x >= 2:
+                        self._alt_badge_item = matching_alt_items[0]
+                        self._draw_alt_badge(dc, badge_x, y, lineh, alt_count)
+                        self._alt_badge_item = None
+                    drawn_alt_lines.add(i)
 
             if len(t.text) != 0:
                 # tl = texts.get(fi.font)
