@@ -9,6 +9,7 @@ from trelby.ai_alternatives import (
     add_alternative,
     create_empty_alternatives,
     hash_block_text,
+    realign_alternatives_by_hash,
     swap_alternative,
     verify_hashes,
 )
@@ -121,3 +122,79 @@ def test_verify_hashes_detects_mismatches():
     )
     assert len(mismatched) == 1
     assert mismatched[0]["start_line"] == 20
+
+
+def test_realign_alternatives_by_hash_and_nearest_duplicate():
+    class TestLine:
+        def __init__(self, line_type, text):
+            self.lt = line_type
+            self.text = text
+
+    data = create_empty_alternatives()
+    data["items"] = [
+        {
+            "id": "moved",
+            "start_line": 4,
+            "line_type": "DIALOGUE",
+            "current_hash": hash_block_text("Same line."),
+            "alternatives": ["An alternative."],
+            "extensions": {"vendor": {"keep": True}},
+        },
+        {
+            "id": "already-correct",
+            "start_line": 1,
+            "line_type": "DIALOGUE",
+            "current_hash": hash_block_text("Same line."),
+            "alternatives": ["Another alternative."],
+            "extensions": {"keep": True},
+        },
+    ]
+    lines = [
+        TestLine(2, "Action before."),
+        TestLine(4, "Same line."),
+        TestLine(2, "Action between."),
+        TestLine(4, "Same line."),
+        TestLine(2, "Action after."),
+    ]
+    original_user_data = [
+        (item["id"], item["alternatives"][:], item["extensions"].copy())
+        for item in data["items"]
+    ]
+
+    moved = realign_alternatives_by_hash(lines, data)
+
+    assert moved == 1
+    assert data["items"][0]["start_line"] == 3
+    assert data["items"][1]["start_line"] == 1
+    assert [
+        (item["id"], item["alternatives"], item["extensions"])
+        for item in data["items"]
+    ] == original_user_data
+
+
+def test_realign_alternatives_by_hash_is_noop_when_location_matches():
+    class TestLine:
+        def __init__(self, line_type, text):
+            self.lt = line_type
+            self.text = text
+
+    data = {
+        "items": [
+            {
+                "id": "in-place",
+                "start_line": 1,
+                "line_type": "DIALOGUE",
+                "current_hash": hash_block_text("Current line."),
+                "alternatives": ["Alternative."],
+                "extensions": {},
+            }
+        ]
+    }
+    lines = [
+        TestLine(2, "Action."),
+        TestLine(4, "Current line."),
+        TestLine(2, "Another action."),
+    ]
+
+    assert realign_alternatives_by_hash(lines, data) == 0
+    assert data["items"][0]["start_line"] == 1

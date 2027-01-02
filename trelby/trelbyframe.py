@@ -641,7 +641,31 @@ class MyFrame(wx.Frame):
         self.setTitle(self.panel.ctrl.fileNameDisplay)
 
     def OnSceneReordered(self, source_index, insertion_slot):
-        return self.panel.ctrl.reorderScene(source_index, insertion_slot)
+        ctrl = self.panel.ctrl
+        lines = ctrl.sp.lines
+        alternatives = getattr(ctrl, "_trelbyz_alternatives", None)
+        tracked_items = []
+        if isinstance(alternatives, dict):
+            items = alternatives.get("items")
+            if isinstance(items, list):
+                for item in items:
+                    if not isinstance(item, dict):
+                        continue
+                    start_line = item.get("start_line")
+                    if type(start_line) is int and 0 <= start_line < len(lines):
+                        tracked_items.append((item, lines[start_line]))
+
+        result = ctrl.reorderScene(source_index, insertion_slot)
+        if result is None:
+            return None
+
+        new_indices = {id(line): index for index, line in enumerate(ctrl.sp.lines)}
+        for item, line in tracked_items:
+            new_index = new_indices.get(id(line))
+            if new_index is not None:
+                item["start_line"] = new_index
+        ctrl.Refresh(False)
+        return result
 
     def OnCharHook(self, event):
         if event.GetKeyCode() == wx.WXK_ESCAPE:

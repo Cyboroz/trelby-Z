@@ -13,10 +13,138 @@ import uuid
 
 ALTERNATIVES_SCHEMA_VERSION = "1.1.0"
 
+# These values mirror Trelby's stable screenplay line-type constants without
+# importing screenplay.py, which depends on wxPython.
+_LINE_TYPE_NAMES_BY_ID = {
+    1: "SCENE",
+    2: "ACTION",
+    3: "CHARACTER",
+    4: "DIALOGUE",
+    5: "PAREN",
+    6: "TRANSITION",
+    7: "SHOT",
+    8: "NOTE",
+    9: "ACTBREAK",
+}
+
 
 def hash_block_text(text: str) -> str:
     """Return the first 16 lowercase hex chars of the UTF-8 SHA-256 digest."""
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
+def _line_value(line: Any, name: str) -> Any:
+    if isinstance(line, dict):
+        return line.get(name)
+    return getattr(line, name, None)
+
+
+def _line_type_name(line: Any) -> Optional[str]:
+    line_type = _line_value(line, "lt")
+    if line_type is None:
+        line_type = _line_value(line, "type")
+    if type(line_type) is int:
+        return _LINE_TYPE_NAMES_BY_ID.get(line_type)
+    if isinstance(line_type, str):
+        normalized = line_type.strip().upper()
+        return "PAREN" if normalized == "PARENTHETICAL" else normalized
+    return None
+
+
+def realign_alternatives_by_hash(
+    lines: List[Any], alternatives_data: Dict[str, Any]
+) -> int:
+    """Move alternative entries to matching same-type screenplay blocks.
+
+    Wrapped line text is checked both as stored and as whitespace-normalized
+    text to support entries created by the different alternative workflows.
+    """
+    if not isinstance(lines, (list, tuple)) or not isinstance(alternatives_data, dict):
+        return 0
+    items = alternatives_data.get("items")
+    if not isinstance(items, list):
+        return 0
+
+    blocks = []
+    index = 0
+    while index < len(lines):
+        line_type = _line_type_name(lines[index])
+        if line_type is None:
+            index += 1
+            continue
+
+        end = index + 1
+        while end < len(lines) and _line_type_name(lines[end]) == line_type:
+            end += 1
+
+        raw_parts = []
+        normalized_parts = []
+        for line in lines[index:end]:
+            text = _line_value(line, "text")
+            if not isinstance(text, str):
+                raw_parts = []
+                normalized_parts = []
+                break
+            raw_parts.append(text)
+            normalized = " ".join(text.split())
+            if normalized:
+                normalized_parts.append(normalized)
+
+        if raw_parts:
+            candidate_hashes = {
+                hash_block_text("\n".join(raw_parts)),
+                hash_block_text(" ".join(normalized_parts)),
+            }
+            blocks.append(
+                {
+                    "start": index,
+                    "end": end,
+                    "line_type": line_type,
+                    "hashes": candidate_hashes,
+                }
+            )
+        index = end
+
+    moved = 0
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        old_start = item.get("start_line")
+        line_type = item.get("line_type")
+        current_hash = item.get("current_hash")
+        if (
+            type(old_start) is not int
+            or not isinstance(line_type, str)
+            or not isinstance(current_hash, str)
+        ):
+            continue
+
+        normalized_type = line_type.strip().upper()
+        if normalized_type == "PARENTHETICAL":
+            normalized_type = "PAREN"
+        matching_blocks = [
+            block
+            for block in blocks
+            if block["line_type"] == normalized_type
+            and current_hash in block["hashes"]
+        ]
+        if any(
+            block["start"] <= old_start < block["end"]
+            for block in matching_blocks
+        ):
+            continue
+        if not matching_blocks:
+            continue
+
+        closest = min(
+            matching_blocks,
+            key=lambda block: (abs(block["start"] - old_start), block["start"]),
+        )
+        if closest["start"] != old_start:
+            item["start_line"] = closest["start"]
+            moved += 1
+
+    return moved
 
 
 def create_empty_alternatives() -> Dict[str, Any]:

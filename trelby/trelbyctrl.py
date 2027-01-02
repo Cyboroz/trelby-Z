@@ -8,6 +8,7 @@ import time
 import wx
 
 import trelby
+import trelby.ai_alternatives as ai_alternatives
 import trelby.autocompletiondlg as autocompletiondlg
 import trelby.ai_context as ai_context
 import trelby.cfgdlg as cfgdlg
@@ -971,6 +972,12 @@ class MyCtrl(wx.Control):
     def OnUndo(self):
         self.sp.cmd("undo")
         self.sp.paginate()
+        alternatives = getattr(self, "_trelbyz_alternatives", None)
+        if alternatives is not None:
+            ai_alternatives.realign_alternatives_by_hash(
+                self.sp.lines, alternatives
+            )
+            self.Refresh(False)
         self.makeLineVisible(self.sp.line)
         self.updateScreen()
         self._flushPanelUpdate()
@@ -978,6 +985,12 @@ class MyCtrl(wx.Control):
     def OnRedo(self):
         self.sp.cmd("redo")
         self.sp.paginate()
+        alternatives = getattr(self, "_trelbyz_alternatives", None)
+        if alternatives is not None:
+            ai_alternatives.realign_alternatives_by_hash(
+                self.sp.lines, alternatives
+            )
+            self.Refresh(False)
         self.makeLineVisible(self.sp.line)
         self.updateScreen()
         self._flushPanelUpdate()
