@@ -1422,27 +1422,40 @@ class MyFrame(wx.Frame):
             alts = getattr(self.panel.ctrl, "_trelbyz_alternatives", None)
             if alts is None:
                 alts = ai_alternatives.create_empty_alternatives()
-            
-            # Get the start line for the block
-            start_line = selected.lines[0].line
-            
+
+            # Get the start line index for the selected block
+            marked_range = sp.getMarkedLines()
+            start_line = marked_range[0] if marked_range else sp.line
+
             # Get line type from first line
             line_type = selected_lines[0]["type"]
-            
+
             # Get original text
             original_text = "\n".join(line["text"] for line in selected_lines)
-            
-            # Get rewritten text from the first block
-            rewritten_text = blocks[0]["text"] if blocks else ""
-            
-            # Add the alternative
-            ai_alternatives.add_alternative(alts, scene_id="", start_line=start_line, line_type=line_type, current_text=original_text, alternative_text=rewritten_text)
-            
+
+            # Get rewritten text from all returned blocks
+            rewritten_text = "\n".join(block["text"] for block in blocks)
+
+            # Add the alternative (returns a new updated dict)
+            alts = ai_alternatives.add_alternative(
+                alts,
+                scene_id="",
+                start_line=start_line,
+                line_type=line_type,
+                current_text=original_text,
+                alternative_text=rewritten_text,
+            )
+
             # Save the alternatives data
             self.panel.ctrl._trelbyz_alternatives = alts
-            
+
             # Show confirmation message
-            wx.MessageBox(_("Alternative saved."), _("Success"), wx.OK | wx.ICON_INFORMATION, self)
+            wx.MessageBox(
+                _("Alternative saved."),
+                _("Success"),
+                wx.OK | wx.ICON_INFORMATION,
+                self,
+            )
         else:
             # Original behavior: apply changes
             try:

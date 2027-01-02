@@ -322,3 +322,14 @@ def unpack_trelbyz(zip_path: str | Path) -> TrelbyzProject:
         assets=assets,
         unknown_entries=unknown_entries,
     )
+def get_alternatives_data(project: TrelbyzProject) -> Dict[str, Any]:
+    """Return alternatives.json payload from project, or an empty default."""
+    data = project.json_modules.get("alternatives.json")
+    if isinstance(data, dict):
+        return data
+    return create_empty_alternatives()
+
+
+def set_alternatives_data(project: TrelbyzProject, data: Dict[str, Any]) -> None:
+    """Store alternatives.json payload in project without altering other modules."""
+    project.json_modules["alternatives.json"] = data
