@@ -62,6 +62,8 @@ class MyCtrl(wx.Control):
         self.gd = gd
         self.zoomPercent = 100
         self.zoomWheelRemainder = 0
+        self._hovered_alt_rect_key = None
+        self._alt_badge_popup = None
 
         self.Bind(wx.EVT_SIZE, self.OnSize)
         self.Bind(wx.EVT_PAINT, self.OnPaint)
@@ -71,6 +73,7 @@ class MyCtrl(wx.Control):
         self.Bind(wx.EVT_LEFT_DCLICK, self.OnLeftDown)
         self.Bind(wx.EVT_RIGHT_DOWN, self.OnRightDown)
         self.Bind(wx.EVT_MOTION, self.OnMotion)
+        self.Bind(wx.EVT_LEAVE_WINDOW, self.OnAltBadgeLeave)
         self.Bind(wx.EVT_MOUSEWHEEL, self.OnMouseWheel)
         self.Bind(wx.EVT_CHAR, self.OnKeyChar)
 
@@ -496,55 +499,87 @@ class MyCtrl(wx.Control):
         self.makeLineVisible(self.sp.line)
 
     def _draw_alt_badge(self, dc, x, y, line_height, count):
-        label = "ALT" if count <= 1 else "ALT\u00d7{}".format(count)
-        badge_width = max(26, len(label) * 5 + 8)
-        badge_height = max(10, min(14, line_height - 2))
-        y += (line_height - badge_height) // 2
-        tail_width = 4
-        badge_item = self._alt_badge_item
+        dc_state = None
+        try:
+            old_pen = dc.GetPen()
+            old_brush = dc.GetBrush()
+            old_font = dc.GetFont()
+            old_text_foreground = dc.GetTextForeground()
+            dc_state = (old_pen, old_brush, old_font, old_text_foreground)
 
-        old_pen = dc.GetPen()
-        old_brush = dc.GetBrush()
-        old_font = dc.GetFont()
-        old_text_foreground = dc.GetTextForeground()
+            label = "ALT" if count <= 1 else "ALT\u00d7{}".format(count)
+            badge_width = max(26, len(label) * 5 + 8)
+            badge_height = max(10, min(14, line_height - 2))
+            y += (line_height - badge_height) // 2
+            tail_width = 4
 
-        dc.SetPen(wx.Pen(wx.Colour(178, 135, 4), 1))
-        dc.SetBrush(wx.Brush(wx.Colour(255, 213, 79)))
-        dc.DrawRoundedRectangle(x, y, badge_width, badge_height, 3)
-        middle_y = y + badge_height // 2
-        dc.DrawPolygon(
-            [
-                wx.Point(x + badge_width - 1, middle_y - 2),
-                wx.Point(x + badge_width + tail_width, middle_y),
-                wx.Point(x + badge_width - 1, middle_y + 2),
-            ]
-        )
-
-        dc.SetFont(
-            wx.Font(
+            border_colour = wx.Colour(178, 135, 4)
+            fill_colour = wx.Colour(255, 213, 79)
+            text_colour = wx.Colour(62, 39, 35)
+            font = wx.Font(
                 7,
                 wx.FONTFAMILY_DEFAULT,
                 wx.FONTSTYLE_NORMAL,
                 wx.FONTWEIGHT_BOLD,
             )
-        )
-        dc.SetTextForeground(wx.Colour(62, 39, 35))
-        text_width = len(label) * 5
-        dc.DrawText(
-            label,
-            x + max(2, (badge_width - text_width) // 2),
-            y + max(0, (badge_height - 9) // 2),
-        )
+            middle_y = y + badge_height // 2
+            text_width = len(label) * 5
+            text_x = x + max(2, (badge_width - text_width) // 2)
+            text_y = y + max(0, (badge_height - 9) // 2)
 
-        dc.SetPen(old_pen)
-        dc.SetBrush(old_brush)
-        dc.SetFont(old_font)
-        dc.SetTextForeground(old_text_foreground)
-        self._alt_badge_rects.append(
-            (wx.Rect(x, y, badge_width + tail_width, badge_height), badge_item)
-        )
+            dc.SetPen(wx.Pen(border_colour, 1))
+            dc.SetBrush(wx.Brush(fill_colour))
+            dc.DrawRoundedRectangle(x, y, badge_width, badge_height, 3)
+            dc.DrawPolygon(
+                [
+                    wx.Point(x + badge_width - 1, middle_y - 2),
+                    wx.Point(x + badge_width + tail_width, middle_y),
+                    wx.Point(x + badge_width - 1, middle_y + 2),
+                ]
+            )
+            dc.SetFont(font)
+            dc.SetTextForeground(text_colour)
+            dc.DrawText(label, text_x, text_y)
+
+            alternatives = self._alt_badge_item.get("alternatives", [])
+            alt_text = "\n".join(
+                "{}. {}".format(index + 1, text)
+                for index, text in enumerate(alternatives)
+            )
+            self._alt_badge_rects.append(
+                (
+                    wx.Rect(x, y, badge_width + tail_width + 1, badge_height),
+                    self._alt_badge_item,
+                    alt_text,
+                )
+            )
+        except Exception:
+            pass
+        finally:
+            if dc_state is not None:
+                for setter, value in (
+                    (dc.SetPen, dc_state[0]),
+                    (dc.SetBrush, dc_state[1]),
+                    (dc.SetFont, dc_state[2]),
+                    (dc.SetTextForeground, dc_state[3]),
+                ):
+                    try:
+                        setter(value)
+                    except Exception:
+                        pass
 
     def OnLeftDown(self, event, mark=False):
+        self._hide_alt_badge_popup()
+        if not mark:
+            x, y = self.getLogicalPosition(event.GetPosition())
+            for rect, item, alt_text in getattr(self, "_alt_badge_rects", []):
+                if rect.Contains(wx.Point(x, y)):
+                    frame = wx.GetTopLevelParent(self)
+                    callback = getattr(frame, "OnOpenAlternativesForItem", None)
+                    if callable(callback):
+                        callback(item)
+                    return
+
         if not self.mouseSelectActive:
             self.sp.clearMark()
             self.updateScreen()
@@ -569,10 +604,94 @@ class MyCtrl(wx.Control):
             self.sp.clearMark()
 
     def OnMotion(self, event):
+        x, y = self.getLogicalPosition(event.GetPosition())
+        hovered_badge_key = None
+        for rect, item, alt_text in getattr(self, "_alt_badge_rects", []):
+            if rect.Contains(wx.Point(x, y)):
+                hovered_badge_key = (
+                    rect.x,
+                    rect.y,
+                    rect.width,
+                    rect.height,
+                    id(item),
+                    alt_text,
+                )
+                if hovered_badge_key != self._hovered_alt_rect_key:
+                    self._show_alt_badge_popup(alt_text, event.GetPosition())
+                    self._hovered_alt_rect_key = hovered_badge_key
+                break
+
+        if hovered_badge_key is None and self._hovered_alt_rect_key is not None:
+            self._hide_alt_badge_popup()
+            self._hovered_alt_rect_key = None
+
         if event.LeftIsDown():
             self.OnLeftDown(event, mark=True)
+        event.Skip()
+
+    def _show_alt_badge_popup(self, alt_text, mouse_position):
+        self._hide_alt_badge_popup()
+        if len(alt_text) > 300:
+            alt_text = alt_text[:297] + "..."
+
+        popup = wx.PopupWindow(self, wx.BORDER_NONE)
+        popup.SetBackgroundColour(wx.Colour(255, 249, 196))
+        label = wx.StaticText(popup, wx.ID_ANY, alt_text)
+        font_size = max(
+            10,
+            min(24, int(round(self.sp.cfg.fontSize * self.zoomPercent / 100.0))),
+        )
+        font = wx.Font(
+            font_size,
+            wx.FONTFAMILY_DEFAULT,
+            wx.FONTSTYLE_NORMAL,
+            wx.FONTWEIGHT_NORMAL,
+        )
+        label.SetFont(font)
+        label.SetBackgroundColour(wx.Colour(255, 249, 196))
+        label.Wrap(360)
+        label_size = label.GetBestSize()
+        popup_size = (label_size.width + 14, label_size.height + 14)
+        label.SetPosition((7, 7))
+        label.SetSize((label_size.width, label_size.height))
+        popup.SetSize(popup_size)
+
+        def draw_border(event):
+            dc = wx.PaintDC(popup)
+            dc.SetPen(wx.Pen(wx.Colour(178, 135, 4), 1))
+            dc.SetBrush(wx.TRANSPARENT_BRUSH)
+            dc.DrawRectangle(0, 0, popup_size[0] - 1, popup_size[1] - 1)
+
+        popup.Bind(wx.EVT_PAINT, draw_border)
+        screen_position = self.ClientToScreen(mouse_position)
+        x = screen_position.x + 14
+        y = screen_position.y + 14
+        display_index = wx.Display.GetFromPoint(screen_position)
+        if 0 <= display_index < wx.Display.GetCount():
+            area = wx.Display(display_index).GetClientArea()
+            max_x = max(area.x, area.x + area.width - popup_size[0])
+            max_y = max(area.y, area.y + area.height - popup_size[1])
+            x = min(max(x, area.x), max_x)
+            y = min(max(y, area.y), max_y)
+        popup.SetPosition((x, y))
+        popup.Show()
+        self._alt_badge_popup = popup
+
+    def _hide_alt_badge_popup(self):
+        popup = self._alt_badge_popup
+        self._alt_badge_popup = None
+        self._hovered_alt_rect_key = None
+        if popup is not None:
+            popup.Hide()
+            popup.Destroy()
+
+    def OnAltBadgeLeave(self, event):
+        self._hide_alt_badge_popup()
+        self._hovered_alt_rect_key = None
+        event.Skip()
 
     def OnRightDown(self, event):
+        self._hide_alt_badge_popup()
         x, y = self.getLogicalPosition(event.GetPosition())
         line, col = self.gd.vm.pos2linecol(self, x, y)
 
@@ -610,6 +729,7 @@ class MyCtrl(wx.Control):
         self.PopupMenu(m)
 
     def OnMouseWheel(self, event):
+        self._hide_alt_badge_popup()
         if event.ControlDown():
             wheelDelta = event.GetWheelDelta()
             if wheelDelta <= 0:
@@ -644,6 +764,7 @@ class MyCtrl(wx.Control):
         self.updateScreen()
 
     def OnScroll(self, event):
+        self._hide_alt_badge_popup()
         pos = self.panel.scrollBar.GetThumbPosition()
         self.sp.setTopLine(pos)
         self.sp.clearAutoComp()
@@ -1681,18 +1802,20 @@ class MyCtrl(wx.Control):
 
                 matching_alt_items = alt_items_by_line.get(i)
                 if matching_alt_items and i not in drawn_alt_lines:
-                    alt_count = sum(
-                        len(item.get("alternatives", [])) for item in matching_alt_items
-                    )
-                    badge_label = (
-                        "ALT" if alt_count <= 1 else "ALT\u00d7{}".format(alt_count)
-                    )
-                    badge_width = max(26, len(badge_label) * 5 + 8)
-                    badge_x = t.x - badge_width - 7 - 4
-                    if badge_x >= 2:
-                        self._alt_badge_item = matching_alt_items[0]
+                    badge_right = t.x - 7
+                    for alt_item in matching_alt_items:
+                        alt_count = len(alt_item.get("alternatives", []))
+                        badge_label = (
+                            "ALT" if alt_count <= 1 else "ALT\u00d7{}".format(alt_count)
+                        )
+                        badge_width = max(26, len(badge_label) * 5 + 8)
+                        badge_x = badge_right - badge_width - 4
+                        if badge_x < 2:
+                            break
+                        self._alt_badge_item = alt_item
                         self._draw_alt_badge(dc, badge_x, y, lineh, alt_count)
                         self._alt_badge_item = None
+                        badge_right = badge_x - 3
                     drawn_alt_lines.add(i)
 
             if len(t.text) != 0:

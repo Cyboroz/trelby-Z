@@ -201,6 +201,7 @@ class AIRewriteDialog(wx.Dialog):
         position=None,
         font_size=None,
         settings_path=None,
+        on_save_alternative=None,
     ):
         wx.Dialog.__init__(
             self,
@@ -223,6 +224,7 @@ class AIRewriteDialog(wx.Dialog):
         self.scene_header = scene_header
         self.character_samples = character_samples or []
         self.settings_path = settings_path
+        self.on_save_alternative = on_save_alternative
         self.context_budget = ai_config.get_context_budget(settings.context_profile)
         self.blocks = None
         self._model_options = []
@@ -309,7 +311,7 @@ class AIRewriteDialog(wx.Dialog):
 
         button_sizer = wx.BoxSizer(wx.HORIZONTAL)
         button_sizer.Add((1, 1), 1)
-        self.cancel_button = wx.Button(self, wx.ID_CANCEL, _("Annulla"))
+        self.cancel_button = wx.Button(self, wx.ID_CANCEL, _("Chiudi"))
         self.context_button = wx.Button(self, wx.ID_ANY, _("Mostra contesto..."))
         self.generate_button = wx.Button(self, wx.ID_ANY, _("Genera"))
         self.apply_button = wx.Button(self, wx.ID_OK, _("Applica"))
@@ -377,9 +379,11 @@ class AIRewriteDialog(wx.Dialog):
             self.context_button,
             self.generate_button,
             self.apply_button,
-            self.save_alt_btn,  # Aggiunto il nuovo pulsante
+            getattr(self, "save_alt_btn", None),
         )
         for control in controls:
+            if control is None:
+                continue
             font = control.GetFont()
             font.SetPointSize(font_size)
             control.SetFont(font)
@@ -450,9 +454,12 @@ class AIRewriteDialog(wx.Dialog):
             and bool(self.instruction_entry.GetValue().strip())
         )
         self.apply_button.Enable(not self._busy and self.blocks is not None)
-        # Abilita/disabilita il nuovo pulsante in base al contenuto
-        self.save_alt_btn.Enable(not self._busy and self.blocks is not None)
+        save_alt_button = getattr(self, "save_alt_btn", None)
+        if save_alt_button is not None:
+            save_alt_button.Enable(not self._busy and self.blocks is not None)
         self.cancel_button.Enable(True)
+        if hasattr(self.cancel_button, "SetLabel"):
+            self.cancel_button.SetLabel(_("Annulla") if self._busy else _("Chiudi"))
 
     def _discover_models(self):
         self.status_text.SetValue(_("Ricerca dei modelli configurati in corso..."))
@@ -642,7 +649,9 @@ class AIRewriteDialog(wx.Dialog):
         self.status_label.SetLabel(_("Elaborazione in corso... 0s"))
         self.status_text.SetValue("")
         self.apply_button.Disable()
-        self.save_alt_btn.Disable()  # Disabilita il nuovo pulsante durante la generazione
+        save_alt_button = getattr(self, "save_alt_btn", None)
+        if save_alt_button is not None:
+            save_alt_button.Disable()
         self.timer.Start(1000)
         self._update_controls()
 
@@ -745,13 +754,41 @@ class AIRewriteDialog(wx.Dialog):
         self.save_as_alternative = False
         self.EndModal(wx.ID_OK)
 
-    def OnSaveAsAlternative(self, event):
-        """Salva la riscrittura generata come alternativa in alternatives.json"""
-        # Imposta la flag per indicare che si vuole salvare come alternativa
-        self.save_as_alternative = True
-        # Chiude il dialog con wx.ID_OK così il chiamante può controllare
-        # self.save_as_alternative
-        self.EndModal(wx.ID_OK)
+    def OnSaveAsAlternative(self, event=None):
+        if self._busy or not self.blocks:
+            return
+        try:
+            blocks = ai_rewrite.parse_rewritten_blocks(
+                self.result_preview.GetValue(),
+                self.default_line_type,
+                max_chars=REWRITE_MAX_TOKENS * 20,
+                original_blocks=self.original_blocks,
+            )
+        except ValueError as exc:
+            self.status_text.SetValue(ai_rewrite.classify_ai_error(exc))
+            self.blocks = None
+            self._update_controls()
+            return
+
+        self.blocks = blocks
+        if self.on_save_alternative is None:
+            self.save_as_alternative = True
+            self.EndModal(wx.ID_OK)
+            return
+
+        try:
+            self.on_save_alternative(blocks)
+        except (OSError, TypeError, ValueError) as exc:
+            self.status_text.SetValue(
+                _("Impossibile salvare l'alternativa:\n{}").format(exc)
+            )
+            return
+
+        self.save_as_alternative = False
+        self.status_text.SetValue(
+            _("Alternativa salvata. Puoi generarne un'altra.")
+        )
+        self._update_controls()
 
     def OnCancel(self, event=None):
         self._closing = True

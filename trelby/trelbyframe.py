@@ -15,6 +15,7 @@ import trelby
 import trelby.ai_alternatives as ai_alternatives
 import trelby.ai_config as ai_config
 import trelby.ai_context as ai_context
+import trelby.ai_alternatives_dialog as ai_alternatives_dialog
 import trelby.ai_rewrite as ai_rewrite
 import trelby.ai_rewrite_dialog as ai_rewrite_dialog
 import trelby.ai_settings_dialog as ai_settings_dialog
@@ -348,6 +349,7 @@ class MyFrame(wx.Frame):
         self.rightClickMenu = wx.Menu()
         self.rightClickMenuWithCut = wx.Menu()
         self.aiRewriteMenuItems = []
+        self.ID_EDIT_CREATE_ALT = wx.NewIdRef()
 
         for m in (self.rightClickMenu, self.rightClickMenuWithCut):
             tmp = wx.Menu()
@@ -374,6 +376,7 @@ class MyFrame(wx.Frame):
             self.aiRewriteMenuItems.append(
                 m.Append(ID_EDIT_REWRITE_AI, _("Riscrivi con AI..."))
             )
+            m.Append(self.ID_EDIT_CREATE_ALT, _("Crea alternativa..."))
 
             self.Bind(wx.EVT_MENU, self.OnNewScript, id=ID_FILE_NEW)
             self.Bind(wx.EVT_MENU, self.OnOpen, id=ID_FILE_OPEN)
@@ -453,6 +456,11 @@ class MyFrame(wx.Frame):
             self.Bind(wx.EVT_MENU, self.OnAbout, id=ID_HELP_ABOUT)
 
         self.Bind(wx.EVT_MENU, self.OnAIRewrite, id=ID_EDIT_REWRITE_AI)
+        self.Bind(
+            wx.EVT_MENU,
+            self.OnCreateAlternative,
+            id=self.ID_EDIT_CREATE_ALT,
+        )
         self.Bind(wx.EVT_MENU, self.OnOpenTrelbyz, id=self.ID_FILE_OPEN_TRELBYZ)
         self.Bind(wx.EVT_MENU, self.OnSaveTrelbyz, id=self.ID_FILE_SAVE_TRELBYZ)
 
@@ -1277,6 +1285,239 @@ class MyFrame(wx.Frame):
         for item in self.aiRewriteMenuItems:
             item.Enable(enabled)
 
+    def OnCreateAlternative(self, event=None):
+        ctrl = self.panel.ctrl
+        sp = ctrl.sp
+        original_cursor = (sp.line, sp.column)
+        original_mark = sp.mark
+        auto_selection = False
+
+        def restore_auto_selection():
+            if auto_selection:
+                sp.line, sp.column = original_cursor
+                sp.mark = original_mark
+                ctrl.updateScreen()
+
+        mark = sp.mark
+        has_selection = mark is not None and (
+            mark.line != sp.line or mark.column != sp.column
+        )
+        if has_selection:
+            selected = sp.getSelectedAsCD(False)
+        else:
+            try:
+                start_line, end_line = ai_context.get_active_block_range(
+                    sp.lines,
+                    sp.line,
+                )
+            except ValueError:
+                return
+            sp.setMark(start_line, 0)
+            sp.gotoPos(end_line, len(sp.lines[end_line].text))
+            auto_selection = True
+            ctrl.updateScreen()
+            selected = sp.getSelectedAsCD(False)
+
+        if selected is None or not any(line.text for line in selected.lines):
+            restore_auto_selection()
+            return
+
+        type_names = ai_context.line_type_names()
+        selected_lines = []
+        for line in selected.lines:
+            line_type = type_names.get(line.lt)
+            if line_type is None:
+                restore_auto_selection()
+                wx.MessageBox(
+                    _("La selezione contiene un tipo di riga non supportato."),
+                    _("Errore"),
+                    wx.OK | wx.ICON_ERROR,
+                    self,
+                )
+                return
+            selected_lines.append({"type": line_type, "text": line.text})
+
+        logical_blocks = ai_rewrite.unwrap_block_lines(selected_lines)
+        if not logical_blocks:
+            restore_auto_selection()
+            return
+        line_type = logical_blocks[0]["type"]
+        original_text = " ".join(block["text"] for block in logical_blocks)
+        marked_range = sp.getMarkedLines()
+        start_line = marked_range[0] if marked_range else sp.line
+        font_size = sp.cfg.fontSize * ctrl.zoomPercent / 100.0
+
+        dlg = ai_alternatives_dialog.CreateAlternativeDialog(
+            self,
+            original_text,
+            line_type,
+            font_size=font_size,
+        )
+        try:
+            result = dlg.ShowModal()
+            alternative_text = dlg.alternative_text
+        except Exception:
+            restore_auto_selection()
+            raise
+        finally:
+            dlg.Destroy()
+
+        if result != wx.ID_OK:
+            restore_auto_selection()
+            return
+
+        alts = getattr(ctrl, "_trelbyz_alternatives", None)
+        if alts is None:
+            alts = ai_alternatives.create_empty_alternatives()
+        ctrl._trelbyz_alternatives = ai_alternatives.add_alternative(
+            alts,
+            scene_id="",
+            start_line=start_line,
+            line_type=line_type,
+            current_text=original_text,
+            alternative_text=alternative_text,
+        )
+        ctrl.Refresh(False)
+
+    def OnOpenAlternativesForItem(self, item):
+        ctrl = self.panel.ctrl
+        sp = ctrl.sp
+        alts = getattr(ctrl, "_trelbyz_alternatives", None)
+        start_line = item.get("start_line")
+        if (
+            not isinstance(alts, dict)
+            or type(start_line) is not int
+            or not 0 <= start_line < len(sp.lines)
+        ):
+            return
+
+        line_type_names = ai_context.line_type_names()
+        line = sp.lines[start_line]
+        line_type = line_type_names.get(line.lt)
+        if line_type is None:
+            return
+
+        block_start = start_line
+        block_end = start_line
+        try:
+            _, block_end = ai_context.get_active_block_range(sp.lines, start_line)
+        except ValueError:
+            pass
+
+        selected_lines = [
+            {"type": line_type_names[sp.lines[index].lt], "text": sp.lines[index].text}
+            for index in range(block_start, block_end + 1)
+            if sp.lines[index].lt in line_type_names
+        ]
+        logical_blocks = ai_rewrite.unwrap_block_lines(selected_lines)
+        current_text = " ".join(block["text"] for block in logical_blocks)
+        font_size = sp.cfg.fontSize * ctrl.zoomPercent / 100.0
+
+        def update_alternative(index, new_text):
+            alternatives = item.get("alternatives")
+            if (
+                not isinstance(alternatives, list)
+                or not 0 <= index < len(alternatives)
+            ):
+                raise IndexError("Alternative index is no longer available.")
+            item["alternatives"][index] = new_text
+            ctrl._trelbyz_alternatives = alts
+            ctrl.Refresh(False)
+
+        dlg = ai_alternatives_dialog.AlternativesDialog(
+            self,
+            current_text,
+            item.get("alternatives", []),
+            font_size=font_size,
+            on_update=update_alternative,
+        )
+        try:
+            result = dlg.ShowModal()
+            action = dlg.action
+            selected_index = dlg.selected_index
+            selected_text = dlg.selected_text
+        finally:
+            dlg.Destroy()
+
+        if result != wx.ID_OK:
+            return
+        if action == "update":
+            update_alternative(selected_index, selected_text)
+            return
+        if action not in ("swap", "delete"):
+            return
+
+        alts = getattr(ctrl, "_trelbyz_alternatives", None)
+        if not isinstance(alts, dict):
+            return
+
+        item_id = item.get("id")
+        if item_id is None:
+            return
+
+        if action == "delete":
+            updated_alts = copy.deepcopy(alts)
+            target = next(
+                (
+                    candidate
+                    for candidate in updated_alts.get("items", [])
+                    if isinstance(candidate, dict) and candidate.get("id") == item_id
+                ),
+                None,
+            )
+            if (
+                target is None
+                or not isinstance(target.get("alternatives"), list)
+                or not 0 <= selected_index < len(target["alternatives"])
+            ):
+                return
+            del target["alternatives"][selected_index]
+            if not target["alternatives"]:
+                updated_alts["items"].remove(target)
+            ctrl._trelbyz_alternatives = updated_alts
+            ctrl.Refresh(False)
+            return
+
+        try:
+            updated_alts, replacement_text = ai_alternatives.swap_alternative(
+                alts,
+                item_id,
+                selected_index,
+                current_text,
+            )
+        except (IndexError, KeyError, TypeError, ValueError) as exc:
+            wx.MessageBox(
+                _("Impossibile scambiare l'alternativa:\n{}").format(exc),
+                _("Errore"),
+                wx.OK | wx.ICON_ERROR,
+                self,
+            )
+            return
+
+        original_cursor = (sp.line, sp.column)
+        original_mark = sp.mark
+        sp.setMark(block_start, 0)
+        sp.gotoPos(block_end, len(sp.lines[block_end].text))
+        try:
+            mcp_server._replace_selection_blocks(
+                sp,
+                [{"type": line_type, "text": replacement_text}],
+            )
+        except (IndexError, RuntimeError, TypeError, ValueError) as exc:
+            sp.line, sp.column = original_cursor
+            sp.mark = original_mark
+            ctrl.updateScreen()
+            wx.MessageBox(
+                _("Impossibile applicare l'alternativa:\n{}").format(exc),
+                _("Errore"),
+                wx.OK | wx.ICON_ERROR,
+                self,
+            )
+            return
+
+        ctrl._trelbyz_alternatives = updated_alts
+        ctrl.updateScreen()
+
     def OnAIRewrite(self, event=None):
         settings = ai_config.load_ai_settings(self.aiSettingsPath)
         self.aiSettings = settings
@@ -1391,6 +1632,25 @@ class MyFrame(wx.Frame):
         rewrite_position = getattr(self, "aiRewritePosition", None)
         self.aiRewritePosition = None
         font_size = sp.cfg.fontSize * ctrl.zoomPercent / 100.0
+
+        def save_alternative(blocks):
+            alts = getattr(ctrl, "_trelbyz_alternatives", None)
+            if alts is None:
+                alts = ai_alternatives.create_empty_alternatives()
+            marked_range = sp.getMarkedLines()
+            start_line = marked_range[0] if marked_range else sp.line
+            original_text = "\n".join(line["text"] for line in selected_lines)
+            rewritten_text = "\n".join(block["text"] for block in blocks)
+            ctrl._trelbyz_alternatives = ai_alternatives.add_alternative(
+                alts,
+                scene_id="",
+                start_line=start_line,
+                line_type=default_line_type,
+                current_text=original_text,
+                alternative_text=rewritten_text,
+            )
+            ctrl.Refresh(False)
+
         try:
             dlg = ai_rewrite_dialog.AIRewriteDialog(
                 self,
@@ -1402,6 +1662,7 @@ class MyFrame(wx.Frame):
                 position=rewrite_position,
                 font_size=font_size,
                 settings_path=self.aiSettingsPath,
+                on_save_alternative=save_alternative,
             )
             try:
                 result = dlg.ShowModal()
@@ -1416,46 +1677,8 @@ class MyFrame(wx.Frame):
             restore_auto_selection()
             return
 
-        # Check if we should save as alternative instead of applying changes
         if getattr(dlg, "save_as_alternative", False):
-            # Get alternatives data
-            alts = getattr(self.panel.ctrl, "_trelbyz_alternatives", None)
-            if alts is None:
-                alts = ai_alternatives.create_empty_alternatives()
-
-            # Get the start line index for the selected block
-            marked_range = sp.getMarkedLines()
-            start_line = marked_range[0] if marked_range else sp.line
-
-            # Get line type from first line
-            line_type = selected_lines[0]["type"]
-
-            # Get original text
-            original_text = "\n".join(line["text"] for line in selected_lines)
-
-            # Get rewritten text from all returned blocks
-            rewritten_text = "\n".join(block["text"] for block in blocks)
-
-            # Add the alternative (returns a new updated dict)
-            alts = ai_alternatives.add_alternative(
-                alts,
-                scene_id="",
-                start_line=start_line,
-                line_type=line_type,
-                current_text=original_text,
-                alternative_text=rewritten_text,
-            )
-
-            # Save the alternatives data
-            self.panel.ctrl._trelbyz_alternatives = alts
-
-            # Show confirmation message
-            wx.MessageBox(
-                _("Alternative saved."),
-                _("Success"),
-                wx.OK | wx.ICON_INFORMATION,
-                self,
-            )
+            save_alternative(blocks)
         else:
             # Original behavior: apply changes
             try:
