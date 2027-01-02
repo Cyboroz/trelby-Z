@@ -836,6 +836,7 @@ class MyFrame(wx.Frame):
                 if alts is not None:
                     trelbyz_format.set_alternatives_data(project, alts)
                 trelbyz_format.pack_trelbyz(project, path)
+                self.gd.mru.add(path)
             except Exception as e:
                 wx.MessageBox(str(e), _("Error"), wx.OK | wx.ICON_ERROR, self)
 
