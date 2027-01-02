@@ -746,7 +746,7 @@ class AIRewriteDialog(wx.Dialog):
         self.EndModal(wx.ID_OK)
 
     def OnSaveAsAlternative(self, event):
-        """Salva la riscrittura generata come alternativa in alternatves.json"""
+        """Salva la riscrittura generata come alternativa in alternatives.json"""
         # Imposta la flag per indicare che si vuole salvare come alternativa
         self.save_as_alternative = True
         # Chiude il dialog con wx.ID_OK così il chiamante può controllare
