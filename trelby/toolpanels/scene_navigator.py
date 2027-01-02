@@ -23,6 +23,7 @@ class SceneNavigatorPanel(BaseToolPanel):
         self.active_line = 0
         self.active_scene_number = None
         self.buttons = {}
+        self._scene_structure_snapshot = None
         self.document = None
         self._drag_state = None
         self._capture_window = None
@@ -119,10 +120,22 @@ class SceneNavigatorPanel(BaseToolPanel):
         self._set_scenes(scenes_snapshot)
 
     def _set_scenes(self, scenes_snapshot):
-        self.scenes = tuple(scenes_snapshot)
+        scenes_snapshot = tuple(scenes_snapshot)
+        structure_snapshot = tuple(
+            (scene.number, scene.slugline) for scene in scenes_snapshot
+        )
+        structure_changed = (
+            structure_snapshot != self._scene_structure_snapshot
+        )
+        self._scene_structure_snapshot = structure_snapshot
+        self.scenes = scenes_snapshot
         self.scene_lines = tuple(scene.line for scene in self.scenes)
-        self.active_scene_number = self._find_active_scene_number()
-        self._render_scenes()
+        active_number = self._find_active_scene_number()
+        if structure_changed:
+            self.active_scene_number = active_number
+            self._render_scenes()
+        else:
+            self._update_active_scene_highlight(active_number)
 
     def on_active_scene_changed(self, scene_index_or_line):
         self.active_line = scene_index_or_line
@@ -130,15 +143,17 @@ class SceneNavigatorPanel(BaseToolPanel):
         if self._drag_state is not None:
             self.active_scene_number = active_number
             return
+        self._update_active_scene_highlight(active_number)
+
+    def _update_active_scene_highlight(self, active_number):
         if active_number == self.active_scene_number:
             return
-
         old_button = self.buttons.get(self.active_scene_number)
-        if old_button:
+        if old_button and old_button.GetValue():
             old_button.SetValue(False)
 
         new_button = self.buttons.get(active_number)
-        if new_button:
+        if new_button and not new_button.GetValue():
             new_button.SetValue(True)
         self.active_scene_number = active_number
 
@@ -150,69 +165,82 @@ class SceneNavigatorPanel(BaseToolPanel):
             self._pending_render = True
             return
 
-        self.scene_sizer.Clear(True)
-        self.buttons = {}
+        self.Freeze()
+        try:
+            self.scene_sizer.Clear(True)
+            self.buttons = {}
 
-        filter_text = self.filter_ctrl.GetValue().strip().casefold()
-        filtered = bool(filter_text)
-        matching_scenes = [
-            scene
-            for scene in self.scenes
-            if filter_text
-            in "{} {}".format(scene.number, scene.slugline).casefold()
-        ]
+            filter_text = self.filter_ctrl.GetValue().strip().casefold()
+            filtered = bool(filter_text)
+            matching_scenes = [
+                scene
+                for scene in self.scenes
+                if filter_text
+                in "{} {}".format(scene.number, scene.slugline).casefold()
+            ]
 
-        if not matching_scenes:
-            message = _("No scenes") if not self.scenes else _("No matching scenes")
-            self.scene_sizer.Add(
-                self._create_empty_label(message),
-                0,
-                wx.ALIGN_CENTER_VERTICAL | wx.LEFT | wx.RIGHT,
-                self.FromDIP(8),
-            )
-        else:
-            for scene in matching_scenes:
-                label = "{}. {}".format(scene.number, scene.slugline)
-                button = wx.ToggleButton(
-                    self.scene_scroll,
-                    wx.ID_ANY,
-                    label,
-                    style=wx.BU_EXACTFIT,
+            if not matching_scenes:
+                message = (
+                    _("No scenes")
+                    if not self.scenes
+                    else _("No matching scenes")
                 )
-                button.SetToolTip(self._scene_tooltip(scene, filtered))
-                button.SetValue(scene.number == self.active_scene_number)
-                button.Bind(
-                    wx.EVT_TOGGLEBUTTON,
-                    lambda event, selected_scene=scene, selected_button=button: self._on_scene_button_toggled(
-                        event, selected_scene, selected_button
-                    ),
-                )
-                button.Bind(
-                    wx.EVT_LEFT_DOWN,
-                    lambda event, selected_scene=scene, selected_button=button: self._on_mouse_left_down(
-                        event, selected_scene, selected_button
-                    ),
-                )
-                button.Bind(wx.EVT_LEFT_UP, self._on_mouse_left_up)
-                button.Bind(wx.EVT_MOTION, self._on_mouse_motion)
-                button.Bind(
-                    wx.EVT_MOUSE_CAPTURE_LOST,
-                    self._on_mouse_capture_lost,
-                )
-                button.Bind(wx.EVT_MOUSEWHEEL, self._on_mouse_wheel)
                 self.scene_sizer.Add(
-                    button,
+                    self._create_empty_label(message),
                     0,
-                    wx.ALIGN_CENTER_VERTICAL | wx.ALL,
-                    self._button_padding,
+                    wx.ALIGN_CENTER_VERTICAL | wx.LEFT | wx.RIGHT,
+                    self.FromDIP(8),
                 )
-                self.buttons[scene.number] = button
+            else:
+                for scene in matching_scenes:
+                    label = "{}. {}".format(scene.number, scene.slugline)
+                    button = wx.ToggleButton(
+                        self.scene_scroll,
+                        wx.ID_ANY,
+                        label,
+                        style=wx.BU_EXACTFIT,
+                    )
+                    button.SetToolTip(self._scene_tooltip(scene, filtered))
+                    button.SetValue(scene.number == self.active_scene_number)
+                    button.Bind(
+                        wx.EVT_TOGGLEBUTTON,
+                        lambda event, scene_number=scene.number, selected_button=button: self._on_scene_button_toggled(
+                            event,
+                            self.scenes[scene_number - 1],
+                            selected_button,
+                        ),
+                    )
+                    button.Bind(
+                        wx.EVT_LEFT_DOWN,
+                        lambda event, scene_number=scene.number, selected_button=button: self._on_mouse_left_down(
+                            event,
+                            self.scenes[scene_number - 1],
+                            selected_button,
+                        ),
+                    )
+                    button.Bind(wx.EVT_LEFT_UP, self._on_mouse_left_up)
+                    button.Bind(wx.EVT_MOTION, self._on_mouse_motion)
+                    button.Bind(
+                        wx.EVT_MOUSE_CAPTURE_LOST,
+                        self._on_mouse_capture_lost,
+                    )
+                    button.Bind(wx.EVT_MOUSEWHEEL, self._on_mouse_wheel)
+                    self.scene_sizer.Add(
+                        button,
+                        0,
+                        wx.ALIGN_CENTER_VERTICAL | wx.ALL,
+                        self._button_padding,
+                    )
+                    self.buttons[scene.number] = button
 
-        self.scene_scroll.FitInside()
-        self.scene_scroll.Layout()
-        self._update_min_size()
-        self.Layout()
-        self._layout_parent_chain()
+            self.scene_scroll.FitInside()
+            self.scene_scroll.Layout()
+            self._update_min_size()
+            self.Layout()
+            self._layout_parent_chain()
+        finally:
+            self.Thaw()
+            self.Refresh(False)
 
     def _create_empty_label(self, message):
         label = wx.StaticText(self.scene_scroll, wx.ID_ANY, message)

@@ -1153,7 +1153,6 @@ class MyCtrl(wx.Control):
         self.updateScreen()
 
     def OnGotoScene(self):
-        self.sp.paginate()
         self.clearAutoComp()
 
         scenes = self.sp.getSceneLocations()
@@ -1179,8 +1178,7 @@ class MyCtrl(wx.Control):
 
                     break
 
-        # we need to refresh the screen in all cases because pagination
-        # might have changed
+        # Refresh in all cases because the cursor position may have changed.
         self.makeLineVisible(self.sp.line)
         self.updateScreen()
 
@@ -1602,6 +1600,7 @@ class MyCtrl(wx.Control):
         cs = screenplay.CommandState()
         cs.mark = bool(ev.ShiftDown())
         scrollDirection = config.SCROLL_CENTER
+        cursor_movement = False
 
         if not ev.ControlDown() and not ev.AltDown() and util.isValidInputChar(kc):
             addChar = True
@@ -1635,6 +1634,7 @@ class MyCtrl(wx.Control):
                     getattr(self.gd.mainFrame, "On" + cmd.name)()
                     return
                 else:
+                    cursor_movement = cmd.isMovement
                     getattr(self, "cmd" + cmd.name)(cs)
             else:
                 ev.Skip()
@@ -1642,7 +1642,7 @@ class MyCtrl(wx.Control):
 
         self.sp.cmdPost(cs)
 
-        if self.gd.cfgGl.paginateInterval > 0:
+        if not cursor_movement and self.gd.cfgGl.paginateInterval > 0:
             now = time.time()
 
             if (now - self.sp.lastPaginated) >= self.gd.cfgGl.paginateInterval:

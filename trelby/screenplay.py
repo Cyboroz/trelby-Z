@@ -1550,6 +1550,26 @@ Generated with <a href="http://www.trelby.org">Trelby</a>.</p>
     def getCharCount(self):
         return sum([len(ln.text) for ln in self.lines])
 
+    def _is_act_break_page_end(self, line):
+        """
+        Check if this line is an ACTBREAK that should force a clean page break.
+        This checks if the line is of type ACTBREAK and represents the end of an act,
+        and is the last line of its element.
+        """
+        if line.lt != ACTBREAK:
+            return False
+        
+        # Check if this is the last line of an element (LB_LAST)
+        # This ensures we don't break in the middle of an ACTBREAK element
+        if line.lb != LB_LAST:
+            return False
+            
+        # Check for common act break patterns that should force page breaks
+        text = line.text.strip().upper()
+        return (text.startswith("END OF ") or 
+                text.startswith("FINE ATTO ") or 
+                text == "THE END")
+
     def paginate(self):
         # sfdlksjf = util.TimerDev("paginate")
 
@@ -1603,6 +1623,10 @@ Generated with <a href="http://www.trelby.org">Trelby</a>.</p>
                         pageLines += ct[ls[i + 1].lt].intraSpacing
 
                     if pageLines > lp:
+                        break
+
+                    if self._is_act_break_page_end(ls[i]):
+                        i += 1
                         break
 
                     i += 1

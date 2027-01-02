@@ -51,6 +51,42 @@ def _run_wx_smoke():
         frame.Layout()
         app.ProcessPendingEvents()
 
+        original_buttons = dict(navigator.buttons)
+        navigator.on_active_scene_changed(scenes[1].line)
+        assert all(
+            navigator.buttons[number] is button
+            for number, button in original_buttons.items()
+        )
+        assert not navigator.buttons[1].GetValue()
+        assert navigator.buttons[2].GetValue()
+
+        shifted_scenes = tuple(
+            SceneSnapshot(scene.number, scene.line + 1, scene.slugline)
+            for scene in scenes
+        )
+        navigator.active_line = shifted_scenes[1].line
+        navigator.on_script_updated(shifted_scenes)
+        assert navigator.scene_lines == tuple(
+            scene.line for scene in shifted_scenes
+        )
+        assert all(
+            navigator.buttons[number] is button
+            for number, button in original_buttons.items()
+        )
+
+        renamed_scenes = (
+            SceneSnapshot(
+                shifted_scenes[0].number,
+                shifted_scenes[0].line,
+                shifted_scenes[0].slugline + " RENAMED",
+            ),
+        ) + shifted_scenes[1:]
+        navigator.on_script_updated(renamed_scenes)
+        assert all(
+            navigator.buttons[number] is not button
+            for number, button in original_buttons.items()
+        )
+
         editor.SetFocus()
         app.ProcessPendingEvents()
         assert wx.Window.FindFocus() is editor
