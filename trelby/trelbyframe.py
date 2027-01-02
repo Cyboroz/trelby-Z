@@ -804,6 +804,9 @@ class MyFrame(wx.Frame):
                 board = getattr(self.panel.ctrl, "_trelbyz_board", None)
                 if board is not None:
                     trelbyz_format.set_board_data(project, board)
+                alts = getattr(self.panel.ctrl, "_trelbyz_alternatives", None)
+                if alts is not None:
+                    trelbyz_format.set_alternatives_data(project, alts)
                 trelbyz_format.pack_trelbyz(project, path)
             except Exception as e:
                 wx.MessageBox(str(e), _("Error"), wx.OK | wx.ICON_ERROR, self)
@@ -851,6 +854,7 @@ class MyFrame(wx.Frame):
                 if msg:
                     wx.MessageBox(msg, _("Warning"), wx.OK, self)
                 self.panel.ctrl._trelbyz_board = trelbyz_format.get_board_data(project)
+                self.panel.ctrl._trelbyz_alternatives = trelbyz_format.get_alternatives_data(project)
             except Exception as e:
                 wx.MessageBox(str(e), _("Error"), wx.OK | wx.ICON_ERROR, self)
 

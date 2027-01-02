@@ -28,6 +28,7 @@ from trelby.asset_security import (
     verify_asset_sha256,
 )
 from trelby.board_data import create_empty_board
+from trelby.ai_alternatives import create_empty_alternatives
 
 # Constants
 FORMAT_NAME = "trelbyz"
