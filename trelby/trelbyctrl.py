@@ -34,6 +34,7 @@ from trelby.error import TrelbyError
 from trelby.ids import ID_EDIT_REDO, ID_EDIT_UNDO, idToLTMap
 from trelby.line import Line
 from trelby.scene_reorder import reorder_script_scene
+from trelby.script_ops import ScriptCoordinator
 
 # Boolean to determine if toolbar should be shown or not.
 toolbarshown = True
@@ -973,11 +974,15 @@ class MyCtrl(wx.Control):
         self.sp.cmd("undo")
         self.sp.paginate()
         alternatives = getattr(self, "_trelbyz_alternatives", None)
-        if alternatives is not None:
-            ai_alternatives.realign_alternatives_by_hash(
-                self.sp.lines, alternatives
-            )
-            self.Refresh(False)
+        realign_fn = getattr(
+            ai_alternatives, "realign_alternatives_by_hash", None
+        )
+        ScriptCoordinator().realign_after_undo_redo(
+            self.sp.lines,
+            realign_fn=realign_fn if callable(realign_fn) else None,
+            alternatives_data=alternatives,
+        )
+        self.Refresh(False)
         self.makeLineVisible(self.sp.line)
         self.updateScreen()
         self._flushPanelUpdate()
@@ -986,11 +991,15 @@ class MyCtrl(wx.Control):
         self.sp.cmd("redo")
         self.sp.paginate()
         alternatives = getattr(self, "_trelbyz_alternatives", None)
-        if alternatives is not None:
-            ai_alternatives.realign_alternatives_by_hash(
-                self.sp.lines, alternatives
-            )
-            self.Refresh(False)
+        realign_fn = getattr(
+            ai_alternatives, "realign_alternatives_by_hash", None
+        )
+        ScriptCoordinator().realign_after_undo_redo(
+            self.sp.lines,
+            realign_fn=realign_fn if callable(realign_fn) else None,
+            alternatives_data=alternatives,
+        )
+        self.Refresh(False)
         self.makeLineVisible(self.sp.line)
         self.updateScreen()
         self._flushPanelUpdate()

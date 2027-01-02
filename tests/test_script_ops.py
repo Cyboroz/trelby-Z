@@ -94,6 +94,8 @@ def test_move_scene_with_sync():
     # Check result map - include all indices including the unchanged one
     expected_map = {0: 1, 1: 0, 2: 2}
     assert result == expected_map
+    assert alternatives_data["items"][0]["start_line"] == 1
+    assert alternatives_data["items"][1]["start_line"] == 0
     
     # Check that listener was notified
     assert len(listener.reordered_calls) == 1

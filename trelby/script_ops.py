@@ -82,22 +82,22 @@ class ScriptCoordinator:
             return 0
             
         updated_count = 0
+        old_idx_to_id = {
+            old_idx: line_id for line_id, old_idx in old_id_to_idx.items()
+        }
+        new_id_to_idx = {
+            id(line_obj): idx for idx, line_obj in enumerate(new_lines)
+        }
         
         # Process each item in alternatives_data
         for item in alternatives_data.get('items', []):
             if 'start_line' in item:
-                # Get the old index from the item
                 old_start_line = item['start_line']
-                
-                # Find the corresponding line object and get its new index
-                # The problem was in the logic - we need to find the line object
-                # that had the old_start_line index in the old_id_to_idx mapping
-                for idx, line_obj in enumerate(new_lines):
-                    if id(line_obj) == old_id_to_idx.get(old_start_line, -1):
-                        # Update the start_line to the new index
-                        item['start_line'] = idx
-                        updated_count += 1
-                        break
+                line_id = old_idx_to_id.get(old_start_line)
+                new_start_line = new_id_to_idx.get(line_id)
+                if new_start_line is not None and new_start_line != old_start_line:
+                    item['start_line'] = new_start_line
+                    updated_count += 1
                         
         return updated_count
     

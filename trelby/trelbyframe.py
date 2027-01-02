@@ -30,6 +30,7 @@ import trelby.spellcheckcfgdlg as spellcheckcfgdlg
 import trelby.splash as splash
 import trelby.trelbyz_format as trelbyz_format
 import trelby.util as util
+from trelby.script_ops import ScriptCoordinator
 from trelby.ids import *
 from trelby.trelbypanel import MyPanel
 from trelby.toolpanels.beat_board import BeatBoardPanel
@@ -644,26 +645,20 @@ class MyFrame(wx.Frame):
         ctrl = self.panel.ctrl
         lines = ctrl.sp.lines
         alternatives = getattr(ctrl, "_trelbyz_alternatives", None)
-        tracked_items = []
-        if isinstance(alternatives, dict):
-            items = alternatives.get("items")
-            if isinstance(items, list):
-                for item in items:
-                    if not isinstance(item, dict):
-                        continue
-                    start_line = item.get("start_line")
-                    if type(start_line) is int and 0 <= start_line < len(lines):
-                        tracked_items.append((item, lines[start_line]))
+        result = None
 
-        result = ctrl.reorderScene(source_index, insertion_slot)
+        def reorder_fn():
+            nonlocal result
+            result = ctrl.reorderScene(source_index, insertion_slot)
+
+        ScriptCoordinator().move_scene_with_sync(
+            lines,
+            reorder_fn,
+            alternatives_data=alternatives,
+        )
         if result is None:
             return None
 
-        new_indices = {id(line): index for index, line in enumerate(ctrl.sp.lines)}
-        for item, line in tracked_items:
-            new_index = new_indices.get(id(line))
-            if new_index is not None:
-                item["start_line"] = new_index
         ctrl.Refresh(False)
         return result
 
