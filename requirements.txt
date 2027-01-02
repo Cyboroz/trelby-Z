@@ -1,6 +1,20 @@
+# Build and packaging support required by legacy/setup scripts
 setuptools
+
+# Cross-platform GUI toolkit used for the Trelby-Z interface
 wxPython>=4.1.0
+
+# Fast XML parser used for importing/exporting formats such as Final Draft (.fdx)
 lxml
+
+# PDF generation engine for printing and exporting screenplays
 reportlab
+
+# Unit testing framework for running the project's test suite
 pytest>=7.0
+
+# Cross-platform OS keyring integration (Windows/macOS/Linux) for storing AI API keys securely
 keyring>=24.0
+
+# Safe XML parser used to sanitize SVG assets inside .trelbyz archives against XXE/XML bombs
+defusedxml
