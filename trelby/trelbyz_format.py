@@ -27,6 +27,7 @@ from trelby.asset_security import (
     sha256_bytes,
     verify_asset_sha256,
 )
+from trelby.board_data import create_empty_board
 
 # Constants
 FORMAT_NAME = "trelbyz"
@@ -77,6 +78,16 @@ class TrelbyzProject:
     scenes: Dict[str, Dict[str, Any]] = field(default_factory=dict)
     assets: Dict[str, bytes] = field(default_factory=dict)
     unknown_entries: Dict[str, bytes] = field(default_factory=dict)
+
+
+def get_board_data(project: TrelbyzProject) -> Dict[str, Any]:
+    """Get board data from project, returning empty board if not present."""
+    return project.json_modules.get("board.json", create_empty_board())
+
+
+def set_board_data(project: TrelbyzProject, board: Dict[str, Any]) -> None:
+    """Set board data in project without modifying other json_modules or unknown_entries."""
+    project.json_modules["board.json"] = board
 
 
 def create_default_manifest(

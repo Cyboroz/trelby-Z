@@ -801,6 +801,9 @@ class MyFrame(wx.Frame):
                     manifest=manifest,
                     script_text=script_text,
                 )
+                board = getattr(self.panel.ctrl, "_trelbyz_board", None)
+                if board is not None:
+                    trelbyz_format.set_board_data(project, board)
                 trelbyz_format.pack_trelbyz(project, path)
             except Exception as e:
                 wx.MessageBox(str(e), _("Error"), wx.OK | wx.ICON_ERROR, self)
@@ -847,6 +850,7 @@ class MyFrame(wx.Frame):
                 self.panel.ctrl.updateScreen()
                 if msg:
                     wx.MessageBox(msg, _("Warning"), wx.OK, self)
+                self.panel.ctrl._trelbyz_board = trelbyz_format.get_board_data(project)
             except Exception as e:
                 wx.MessageBox(str(e), _("Error"), wx.OK | wx.ICON_ERROR, self)
 
